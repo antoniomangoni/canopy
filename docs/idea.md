@@ -110,3 +110,4 @@ The prototype works only at the harness level: what the software running the age
 - [Track 2 notes](track-2-the-autonomous-company.md)
 - [Research notes](track-2-research-notes.md)
 - [Prior art](track-2-prior-art.md)
+- [Roadmap](roadmap.md): how it is built, and in what order

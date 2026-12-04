@@ -1,0 +1,55 @@
+"""Smoke tests: every module imports, and the span model's values match the schema."""
+
+import importlib
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from canopy import spans
+
+MODULES = [
+    "canopy.cli", "canopy.spans", "canopy.ingest", "canopy.ontology", "canopy.links",
+    "canopy.verify", "canopy.converters.coffeebench", "canopy.converters.agent_town",
+    "canopy.flags.unsourced",
+]
+MIGRATION = Path(__file__).parents[2] / "supabase/migrations/20261205000001_event_log.sql"
+
+
+@pytest.mark.parametrize("name", MODULES)
+def test_imports(name):
+    importlib.import_module(name)
+
+
+def _check_values(column: str) -> set[str]:
+    sql = MIGRATION.read_text()
+    sql = sql[sql.index("create table events"):]
+    block = re.search(rf"\b{column}\s+text[^;]*?check \({column} in\s*\((.*?)\)\)", sql, re.S)
+    assert block, f"no CHECK list for {column}"
+    return set(re.findall(r"'(\w+)'", block.group(1)))
+
+
+def test_kinds_match_schema():
+    assert set(spans.KINDS) == _check_values("kind")
+
+
+def test_actions_match_schema():
+    assert set(spans.ACTIONS) == _check_values("action")
+
+
+def test_span_input():
+    s = spans.Span(
+        trace_id="t", span_id="s", name="order", start_time=datetime.now(timezone.utc),
+        attributes={spans.KIND: "input", spans.AGENT_ID: "pip", spans.ORIGIN: "lee"},
+    )
+    assert s.is_input and s.agent_id == "pip"
+
+
+def test_cli_lists_commands(capsys):
+    from canopy import cli
+
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    out = capsys.readouterr().out
+    assert all(c in out for c in cli.COMMANDS)
