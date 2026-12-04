@@ -99,7 +99,7 @@ The prototype works only at the harness level: what the software running the age
 ## Parked
 
 - **Target incidents.** Which Andon incidents the demo shows. Decide once the infrastructure exists. Note from the team: a forgotten policy *can* be caught after the fact, as a commitment with no later sign of being followed.
-- **Demo data.** Where the traces come from. Candidates are in [track-2-prior-art.md](track-2-prior-art.md).
+- **Demo data.** Where the traces come from. Candidates and a recommendation are in [track-2-demo-data.md](track-2-demo-data.md); earlier ones in [track-2-prior-art.md](track-2-prior-art.md).
 - **The owner's first screen.** Decide towards the end, once the system is in place.
 - **Which two flag rules.** Follows from the target incidents. "Unsourced action" is a strong candidate for one of them.
 - **Live spot checks.** Flagging while the system runs is different from blocking actions (guardrails), and from flagging after the fact. This is out of scope for now.
