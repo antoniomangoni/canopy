@@ -35,14 +35,27 @@ Delaware’s proposed legislation for AI-run companies.
 
 ## Data & Tools by Topic
 
-The task points at a further resource list for agent monitoring, evaluations, security, economic modelling, and governance. That list was not included with the brief. The topics are recorded here so the section can be filled when it is shared.
+The lists are in [Track 2: research notes](track-2-research-notes.md#data--tools-by-topic). They cover agent monitoring and evaluations, security, economic modelling, governance and accountability, and incidents and risk catalogues. Open-model tools are in the same file, under Open models.
 
-- **Agent monitoring.**
-- **Evaluations.**
-- **Security.**
-- **Economic modelling.**
-- **Governance.**
+## Working direction
+
+The current aim is an oversight system inside one organisation. It monitors agents, reads their traces, and places those traces in a structure that can be analysed.
+
+The structure to try is a knowledge graph. The method is an ontology of agent actions. Each trace is mapped onto that ontology, so the graph shows how agents interact with each other and with the system, and where something is off.
+
+This sits on facts already recorded in the [research notes](track-2-research-notes.md):
+
+- Andonos is the overseer a human already talks to.
+- Subagents and the internal messaging system are the interactions to map.
+- The existing guardrail checks behaviour against the system prompt.
+- The pages do not describe audit logs or a trace API.
+- Replays are an existing way to test one decision offline.
+- The human board caught the illegal schedule and the weak hire, and missed the salary leak, the invented delivery, and the confidentiality breach.
+
+Closed models are observed from the outside: actions, tool calls, messages, and changes in the environment. That is what Pion's pages expose. Open models use the same action ontology and can also attach internal signals when the runtime exposes them. Tools for that path are under Open models in the research notes.
+
+This takes up three approaches already listed there: monitoring, records and evidence, and spot checks. Markets, proof of a human decision, and liability stay as other approaches on the Fixathon page.
 
 ## How to read this
 
-The pages above are the assigned start for this track. Anything stated about Andon’s experiments or the Delaware draft is tied to those pages as read on 4 Dec 2026. The Data & Tools section stays empty until that part of the brief is shared.
+The starter notes above are the assigned start. Claims in them stay tied to the linked pages, as read on 4 Dec 2026. The full brief, the resource lists, and the further Andon and Delaware notes are in [track-2-research-notes.md](track-2-research-notes.md), from the [Norrsken Fixathon AI Safety page](https://norrskenfoundation.notion.site/AI-Safety-42a4b2eeb6638050af0ae667c9525db9). The working direction is the current aim. It is a record of where to go, ahead of a design.

@@ -57,7 +57,7 @@ From the Fixathon pages:
 
 ## Data & Tools by Topic
 
-The companion file left this section empty. The brief's shared resource list is organised under Track 4's topics but is open to every track. The entries below are the ones that line up with the five topics Track 2 names. The mapping is ours; the descriptions are the brief's.
+The companion file points here for these lists. The brief's shared resource list is organised under Track 4's topics but is open to every track. The entries below are the ones that line up with the five topics Track 2 names, plus a short open-model cluster the direction in the companion file depends on. The mapping is ours; the descriptions are the brief's.
 
 **Agent monitoring and evaluations**
 
@@ -97,6 +97,14 @@ The companion file left this section empty. The brief's shared resource list is 
 
 - [AI Incident Database](https://incidentdatabase.ai), [OECD AI Incidents Monitor](https://oecd.ai/en/incidents), [MIT AI Risk Repository](https://airisk.mit.edu).
 - [Apart Research project archive](https://apartresearch.com/sprints/projects): what small teams built at earlier AI safety hackathons.
+
+### Open models
+
+From the Fixathon page's "Making AI models safer" list. These are for looking inside a model. The five topics above do not cover them.
+
+- [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens): an open-source library for looking inside language models and editing their internals.
+- [Neuronpedia](https://www.neuronpedia.org): model features, and interpreting and steering representations in the browser.
+- [Representation Engineering](https://github.com/andyzoujm/representation-engineering) (Zou et al.): methods for identifying and steering internal representations associated with concepts such as honesty.
 
 ## Andon: detail beyond the starter notes
 
