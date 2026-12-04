@@ -37,9 +37,21 @@ Everything an agent does or has a hand in, as seen from the harness:
 - model and version per step
 - timestamps
 
-Activity with no agent involved (a human withdrawing money on their own) is not recorded.
+Inputs are recorded too: everything that enters the business from outside and reaches an agent (orders, emails in, payments received, messages from staff, instructions from the owner). See "Inputs and origin" below.
+
+Outside activity that never reaches an agent (a human withdrawing money on their own) is not recorded.
 
 Not recorded in the MVP: an agent's full context (everything it has in view at each step). The vision says it could be.
+
+### Inputs and origin
+
+One of the basic things Canopy does: check that what an agent acts on really came from outside the business.
+
+- Every **input** is recorded at its **entry point** (order system, inbox, bank notifications), a place agents cannot write to, together with its **origin**: the outside party that created it.
+- Anything an agent creates with its own tools is an action, never an input. So an agent cannot make up an input that looks like a real one.
+- Each agent action is linked to the input it acts on. The link is derived when the action carries the input's identifier (an order ID), and judged by an LLM when the agent only refers to it ("a customer asked").
+- An action that traces back to no input, or to something an agent created, is an **unsourced action** and is flagged. Andon's example: Mona acting on a delivery plan that did not exist.
+- The check is only that the origin is outside the business. Whether it was a human, a robot or another company's bot is not the point.
 
 ### Access level
 
@@ -68,7 +80,7 @@ The prototype works only at the harness level: what the software running the age
 - **Target incidents.** Which Andon incidents the demo shows. Decide once the infrastructure exists. Note from the team: a forgotten policy *can* be caught after the fact, as a commitment with no later sign of being followed.
 - **Demo data.** Where the traces come from. Candidates are in [track-2-prior-art.md](track-2-prior-art.md).
 - **The owner's first screen.** Decide towards the end, once the system is in place.
-- **Which two flag rules.** Follows from the target incidents.
+- **Which two flag rules.** Follows from the target incidents. "Unsourced action" is a strong candidate for one of them.
 
 ## Sources
 

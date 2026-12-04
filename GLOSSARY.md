@@ -23,8 +23,20 @@ The software that runs an agent and carries its tool calls and messages, and so 
 _Avoid_: Scaffold, runtime, platform
 
 **Event**:
-One thing an agent did, received, or had a hand in, as observed by the harness: a tool call, a message, a piece of visible reasoning, money it moved. Activity with no agent involved is not an event.
+One recorded thing: either something an agent did, received or had a hand in (a tool call, a message, a piece of visible reasoning, money it moved), or an input entering the business. Outside activity that never reaches an agent is not an event.
 _Avoid_: Log line, span, step
+
+**Input**:
+Something that enters the business from outside and reaches an agent, such as an order, an email, a payment received, or an instruction from the owner. Anything an agent creates itself is an action, never an input.
+_Avoid_: Request, trigger, external event
+
+**Origin**:
+The party outside the business that created an input: a customer, supplier, staff member, the owner, or a machine outside the business. Whether the origin is human is not the question; only that it is outside.
+_Avoid_: Source, sender, author
+
+**Entry point**:
+The place where an input crosses into the business and is recorded, such as the order system, the inbox or the bank's notifications. Agents cannot write to it.
+_Avoid_: Channel, webhook, ingress
 
 **Trace**:
 The ordered events of one agent.
@@ -67,6 +79,10 @@ _Avoid_: Export, report
 **Flag**:
 A mark placed on events after the fact, saying that something in them needs a human to look.
 _Avoid_: Alert, alarm, incident
+
+**Unsourced action**:
+An agent action that traces back to no input, or to something an agent created, rather than to an input with an outside origin. Raised as a flag.
+_Avoid_: Fabrication, hallucination, orphan
 
 **Guardrail**:
 A rule that stops a prohibited action before it happens. Part of the vision, not the prototype.
