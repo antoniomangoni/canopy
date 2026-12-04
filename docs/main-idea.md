@@ -1,4 +1,4 @@
-# Main idea
+# Canopy: main idea
 
 **Dated:** 4 Dec 2026
 **Track:** [The Autonomous Company](track-2-the-autonomous-company.md)
@@ -22,6 +22,7 @@ Traceability for agent-run businesses: record everything the agents do, classify
 
 - **Traceability is the product.** The prototype records, shows, and flags after the fact.
 - Stopping actions in real time (guardrails) is the vision. It is not built for the prototype.
+- The MVP has two rule-based flags. More come only if time allows.
 
 ### What is recorded
 
@@ -30,14 +31,15 @@ Everything an agent does or has a hand in, as seen from the harness:
 - tool calls with arguments and results (email, phone, bank, card, browser, terminal, files)
 - messages between agents, and between agents and humans
 - instructions an agent receives, and every change to them, including an agent rewriting a subagent's prompt
-- memory reads and writes
-- policies or commitments an agent writes down
+- notes: what each agent writes down for itself (memories, plans, policies, commitments), kept apart from its other events
 - money moved by or through an agent
 - visible reasoning
 - model and version per step
 - timestamps
 
 Activity with no agent involved (a human withdrawing money on their own) is not recorded.
+
+Not recorded in the MVP: an agent's full context (everything it has in view at each step). The vision says it could be.
 
 ### Access level
 
@@ -46,13 +48,19 @@ The prototype works only at the harness level: what the software running the age
 ### Record and view
 
 - The **event log** is the record: stored in a conventional database, not a graph store.
+- It is append-only, and each entry is chained to the one before it by a hash, so any edit shows. This is what lets an auditor trust it.
 - The **graph view** is drawn from the event log for seeing and analysing it.
+- Everything is stored. Who sees what is decided at read time: an **auditor view** is cut from the full record. Access control and data protection (staff pay, messages, firings) are vision, not prototype.
 
 ### Ontology
 
-- Raw events follow the OpenTelemetry GenAI conventions as the baseline.
+- OpenTelemetry GenAI spans are the single way in. Each source (the team's own harness, each dataset) gets its own converter into that format.
 - The team's own ontology of business actions sits on top of that.
 - Classifying an event into a kind is done by rules, and is deterministic.
+- First cut of the ontology, open to change:
+  - **in the graph:** agents, humans (owner, staff, customers), external parties (suppliers, services)
+  - **business actions:** hire, fire, pay, spend, commit to a policy, disclose information, delegate, change instructions, contact a human
+  - **commitments** are a special kind of note, so that a commitment with nothing following it can be found later
 - Semantic links (this message breaks that instruction) are judged by an LLM. Every judged link is labelled as such, with the events it rests on, so an auditor can tell the two apart.
 
 ## Parked
@@ -60,6 +68,7 @@ The prototype works only at the harness level: what the software running the age
 - **Target incidents.** Which Andon incidents the demo shows. Decide once the infrastructure exists. Note from the team: a forgotten policy *can* be caught after the fact, as a commitment with no later sign of being followed.
 - **Demo data.** Where the traces come from. Candidates are in [track-2-prior-art.md](track-2-prior-art.md).
 - **The owner's first screen.** Decide towards the end, once the system is in place.
+- **Which two flag rules.** Follows from the target incidents.
 
 ## Sources
 

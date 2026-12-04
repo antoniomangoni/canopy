@@ -38,6 +38,18 @@ _Avoid_: Audit log, database, knowledge graph
 The fixed set of kinds of action and interaction that each event is classified into, and the kinds of link allowed between them.
 _Avoid_: Taxonomy, schema
 
+**Note**:
+Something an agent writes down for its own later use, such as a memory, a plan or a policy. Each agent has its own notes, recorded apart from its other events.
+_Avoid_: Memory entry, scratchpad
+
+**Commitment**:
+A note that binds the agent's future behaviour, such as a policy it has set or a promise it has made. A commitment with nothing after it showing it was followed can be flagged.
+_Avoid_: Promise, rule, policy (as a separate kind)
+
+**Context**:
+Everything an agent has in view when it takes a step. Not recorded in the prototype.
+_Avoid_: Prompt, memory, state
+
 **Link**:
 A connection between events, agents or people. A link is either *derived*, following from a rule, or *judged*, proposed by an LLM and labelled with the events it rests on.
 _Avoid_: Edge (outside the graph view), relation
@@ -45,6 +57,10 @@ _Avoid_: Edge (outside the graph view), relation
 **Graph view**:
 A picture of the event log in which events, agents and people are nodes and their links are edges. It is a way of seeing the record, not the record itself.
 _Avoid_: Knowledge graph (as the store)
+
+**Auditor view**:
+The part of the event log an auditor is allowed to see, cut from the full record.
+_Avoid_: Export, report
 
 ## Findings
 
