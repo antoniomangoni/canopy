@@ -2,8 +2,9 @@
 
 Every converter produces these, and ingest reads only these. Standard GenAI
 attributes (gen_ai.*) carry what OTel defines; Canopy's own facts that OTel
-has no attribute for go under canopy.*. Allowed values match the CHECK
-constraints in supabase/migrations/20261205000001_event_log.sql.
+has no attribute for go under canopy.*. KINDS matches the CHECK on events and
+ACTIONS the CHECK on classifications, in
+supabase/migrations/20261205000001_event_log.sql.
 """
 
 from datetime import datetime

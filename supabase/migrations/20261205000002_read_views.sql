@@ -7,6 +7,7 @@ alter table businesses enable row level security;
 alter table agents     enable row level security;
 alter table parties    enable row level security;
 alter table events     enable row level security;
+alter table classifications enable row level security;
 alter table links      enable row level security;
 alter table flags      enable row level security;
 
@@ -14,15 +15,18 @@ create policy read_all on businesses for select to anon, authenticated using (tr
 create policy read_all on agents     for select to anon, authenticated using (true);
 create policy read_all on parties    for select to anon, authenticated using (true);
 create policy read_all on events     for select to anon, authenticated using (true);
+create policy read_all on classifications for select to anon, authenticated using (true);
 create policy read_all on links      for select to anon, authenticated using (true);
 create policy read_all on flags      for select to anon, authenticated using (true);
 
-revoke insert, update, delete, truncate on businesses, agents, parties, events, links, flags
+revoke insert, update, delete, truncate on businesses, agents, parties, events, classifications, links, flags
   from anon, authenticated;
 grant usage on schema public to anon, authenticated;
-grant select on businesses, agents, parties, events, links, flags to anon, authenticated;
+grant select on businesses, agents, parties, events, classifications, links, flags to anon, authenticated;
 
 -- One agent's trace, and the whole event log in order when not filtered by agent.
+-- action and is_commitment come from classifications: null and false until
+-- `canopy classify` has run.
 create view v_trace with (security_invoker = true) as
 select
   e.id               as event_id,
@@ -32,7 +36,7 @@ select
   e.agent_id,
   a.name             as agent_name,
   e.kind,
-  e.action,
+  c.action,
   e.model,
   e.payload->>'summary' as summary,
   e.payload,
@@ -43,11 +47,13 @@ select
   e.origin_party_id,
   o.name             as origin_name,
   o.kind             as origin_kind,
-  e.is_commitment,
+  coalesce(c.is_commitment, false) as is_commitment,
   exists (select 1 from flags f where e.id = any (f.event_ids)) as is_flagged,
+  e.prev_hash,
   e.hash
 from events e
 join agents a  on a.business_id = e.business_id and a.id = e.agent_id
+left join classifications c on c.event_id = e.id
 left join parties o on o.business_id = e.business_id and o.id = e.origin_party_id;
 
 -- One row per flag, with the events it marks.

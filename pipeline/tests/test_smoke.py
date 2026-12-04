@@ -22,20 +22,20 @@ def test_imports(name):
     importlib.import_module(name)
 
 
-def _check_values(column: str) -> set[str]:
+def _check_values(table: str, column: str) -> set[str]:
     sql = MIGRATION.read_text()
-    sql = sql[sql.index("create table events"):]
+    sql = sql[sql.index(f"create table {table}"):]
     block = re.search(rf"\b{column}\s+text[^;]*?check \({column} in\s*\((.*?)\)\)", sql, re.S)
     assert block, f"no CHECK list for {column}"
     return set(re.findall(r"'(\w+)'", block.group(1)))
 
 
 def test_kinds_match_schema():
-    assert set(spans.KINDS) == _check_values("kind")
+    assert set(spans.KINDS) == _check_values("events", "kind")
 
 
 def test_actions_match_schema():
-    assert set(spans.ACTIONS) == _check_values("action")
+    assert set(spans.ACTIONS) == _check_values("classifications", "action")
 
 
 def test_span_input():

@@ -40,7 +40,7 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `ts` | timestamptz | When it happened in the source |
 | `agent_id`, `agent_name` | text | The agent that acted, or that received the input |
 | `kind` | text | `tool_call`, `message`, `reasoning`, `note`, `instruction_change`, `money` or `input` |
-| `action` | text, nullable | Business action: `hire`, `fire`, `pay`, `spend`, `commit_to_policy`, `disclose_information`, `delegate`, `change_instructions`, `contact_human` |
+| `action` | text, nullable | Business action: `hire`, `fire`, `pay`, `spend`, `commit_to_policy`, `disclose_information`, `delegate`, `change_instructions`, `contact_human`. Canopy's classification, not part of the record: null until classification has run, and it can change when the rules do |
 | `model` | text, nullable | Model and version for this step. Null for inputs |
 | `summary` | text | One human-readable line. Always present |
 | `payload` | jsonb | Everything else from the source: tool name, amount, order id, prompt text |
@@ -48,8 +48,9 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `is_input` | boolean | True if it came from outside the business |
 | `entry_point` | text, nullable | Inputs only: `order_system`, `inbox`, `staff_chat`, `owner_console` … |
 | `origin_party_id`, `origin_name`, `origin_kind` | text, nullable | Inputs only: the outside party that created it |
-| `is_commitment` | boolean | Notes only: a note that binds the agent's future behaviour |
+| `is_commitment` | boolean | Notes only: a note that binds the agent's future behaviour. Classification, like `action`: false until it has run |
 | `is_flagged` | boolean | True if any flag includes this event |
+| `prev_hash` | text, nullable | The previous event's `hash`. Null for the first event. Show it beside `hash` in the auditor view, so the chain is visible |
 | `hash` | text | This event's link in the hash chain. Show it in the auditor view, abbreviated |
 
 ### `v_flags`: one row per flag

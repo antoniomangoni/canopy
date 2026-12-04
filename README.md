@@ -31,6 +31,12 @@ uv run pytest
 uv run canopy --help
 ```
 
+Test the database's guarantees (append-only, hash chain, read-only frontend role):
+
+```sh
+supabase test db
+```
+
 After pulling schema changes, run `supabase db reset` to re-apply the migrations and the seed.
 
 Check the record is intact:

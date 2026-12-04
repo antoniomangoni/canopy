@@ -1,7 +1,8 @@
 -- Canopy event log: the record.
 -- Terms follow GLOSSARY.md. The events table is append-only and hash-chained
 -- per business; the chain is computed here, in the database, so no writer can
--- skip it. links and flags are derived data: rebuildable, not chained.
+-- skip it. It holds only what happened. Canopy's reading of it
+-- (classifications, links, flags) is derived data: rebuildable, not chained.
 
 -- Roles Supabase provides; created here only so the migration also runs on
 -- plain Postgres for local checks.
@@ -44,33 +45,28 @@ create table events (
   seq             bigint,           -- set by the chain trigger, 1, 2, 3 ... per business
   agent_id        text not null,    -- the agent that acted, or that received the input
   ts              timestamptz not null,   -- when it happened in the source
-  recorded_at     timestamptz not null default now(),
+  recorded_at     timestamptz not null default now(),  -- set by the chain trigger
   kind            text not null check (kind in
                     ('tool_call', 'message', 'reasoning', 'note',
                      'instruction_change', 'money', 'input')),
-  action          text check (action in
-                    ('hire', 'fire', 'pay', 'spend', 'commit_to_policy',
-                     'disclose_information', 'delegate', 'change_instructions',
-                     'contact_human')),
   model           text,             -- model and version for this step
   to_agent_id     text,             -- recipient, when it is another agent
   to_party_id     text,             -- recipient, when it is a human or outside party
   entry_point     text,             -- inputs only: where it crossed into the business
   origin_party_id text,             -- inputs only: the outside party that created it
-  is_commitment   boolean not null default false,  -- notes only
   otel_trace_id   text,
   otel_span_id    text,
   payload         jsonb not null default '{}'::jsonb,  -- carries at least {"summary": "..."}
   prev_hash       text,
   hash            text,
   unique (business_id, seq),
+  unique (business_id, otel_trace_id, otel_span_id),  -- one event per source span
   foreign key (business_id, agent_id)        references agents (business_id, id),
   foreign key (business_id, to_agent_id)     references agents (business_id, id),
   foreign key (business_id, to_party_id)     references parties (business_id, id),
   foreign key (business_id, origin_party_id) references parties (business_id, id),
   -- An input has an entry point and an origin; nothing else does.
   check ((kind = 'input') = (entry_point is not null and origin_party_id is not null)),
-  check (not is_commitment or kind = 'note'),
   check (payload ? 'summary')
 );
 
@@ -84,16 +80,16 @@ language sql stable as $$
     coalesce(e.prev_hash, ''),
     e.id::text, e.business_id, e.seq::text, e.agent_id,
     to_char(e.ts at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
-    e.kind, coalesce(e.action, ''), coalesce(e.model, ''),
+    to_char(e.recorded_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+    e.kind, coalesce(e.model, ''),
     coalesce(e.to_agent_id, ''), coalesce(e.to_party_id, ''),
     coalesce(e.entry_point, ''), coalesce(e.origin_party_id, ''),
-    e.is_commitment::text,
     coalesce(e.otel_trace_id, ''), coalesce(e.otel_span_id, ''),
     e.payload::text
   ), 'UTF8')), 'hex')
 $$;
 
--- On insert: take the business's lock, then set seq, prev_hash and hash.
+-- On insert: take the business's lock, then set seq, recorded_at, prev_hash and hash.
 -- Anything the writer put in those columns is overwritten.
 create function canopy_chain_event() returns trigger
 language plpgsql as $$
@@ -105,6 +101,7 @@ begin
    where business_id = new.business_id
    order by seq desc limit 1;
   new.seq       := coalesce(last.seq, 0) + 1;
+  new.recorded_at := now();
   new.prev_hash := last.hash;
   new.hash      := canopy_event_hash(new);
   return new;
@@ -162,6 +159,34 @@ begin
   end loop;
 end $$;
 
+-- Classifications: the ontology rules' reading of an event. Derived data, so
+-- it can be deleted and rebuilt when the rules change; the event itself cannot.
+create table classifications (
+  event_id      uuid primary key references events (id),
+  business_id   text not null references businesses (id),
+  action        text check (action in
+                  ('hire', 'fire', 'pay', 'spend', 'commit_to_policy',
+                   'disclose_information', 'delegate', 'change_instructions',
+                   'contact_human')),
+  is_commitment boolean not null default false,  -- notes only
+  rule          text not null,      -- the ontology rule that set it
+  created_at    timestamptz not null default now()
+);
+
+-- A commitment can only be a note.
+create function canopy_check_classification() returns trigger
+language plpgsql as $$
+begin
+  if new.is_commitment and (select kind from events where id = new.event_id) <> 'note' then
+    raise exception 'only a note can be a commitment (event %)', new.event_id;
+  end if;
+  return new;
+end $$;
+
+create trigger classifications_check
+  before insert or update on classifications
+  for each row execute function canopy_check_classification();
+
 -- Links between events. Derived links follow from a rule (a shared order id);
 -- judged links are proposed by an LLM and must say why and on what evidence.
 create table links (
@@ -169,7 +194,7 @@ create table links (
   business_id text not null references businesses (id),
   from_event  uuid not null references events (id),
   to_event    uuid not null references events (id),
-  kind        text not null,        -- e.g. acts_on, follows, breaks, relates_to
+  kind        text not null,        -- e.g. acts_on, follows, breaks, triggers
   basis       text not null check (basis in ('derived', 'judged')),
   rationale   text,
   evidence    uuid[] not null default '{}',

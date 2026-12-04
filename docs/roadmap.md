@@ -21,7 +21,9 @@ The plan is for a hackathon of one to three days. The aim is the prototype that 
   - The event log lives in Postgres.
   - Converters, classification, links and flags are Python, in `pipeline/`. The source datasets are on Hugging Face.
   - Judged links call an LLM from Python.
-- **The database enforces the record.** A trigger sets each event's `seq`, `prev_hash` and `hash`, and update, delete and truncate on `events` are refused. No pipeline bug can break the chain. `verify_chain()` lets anyone re-check it.
+- **The database enforces the record.** A trigger sets each event's `seq`, `recorded_at`, `prev_hash` and `hash`, and update, delete and truncate on `events` are refused. No pipeline bug can break the chain. `verify_chain()` re-checks it in the database; `canopy verify` re-checks it independently in Python.
+- **The record holds what happened; Canopy's reading of it is kept apart.** `events` is chained and never changes. Classifications (action, commitment), links and flags are derived data: they live in their own tables and can be deleted and rebuilt when the rules change.
+- **Ingest is safe to re-run.** Each event carries its source span's OTel trace and span id, and the pair is unique per business.
 - **The frontend only reads.** It uses the anon key, which can select from the views and nothing else. All writes come from the pipeline with the service key.
 - **The frontend never waits on the backend.** `supabase/seed.sql` fills every view with a small fictional business in which both flags fire, so screens can be built before real data arrives.
 - **Who builds in Lovable is open.** The UX designer may design only or also build. The contract and seed are written so either way works.
@@ -39,12 +41,13 @@ canopy/
       …_event_log.sql           tables, hash-chain trigger, append-only guard, verify_chain()
       …_read_views.sql          views the frontend reads, RLS, grants
     seed.sql                    Harbour Café: 20 events, two flags
+    tests/canopy_test.sql       pgTAP checks of the record's guarantees (supabase test db)
   pipeline/                     Python (uv), package `canopy`
     canopy/
       spans.py                  OTel GenAI span model: the single way in
       converters/               one per source: coffeebench.py, agent_town.py
       ingest.py                 spans → events
-      ontology.py               rules: span → kind and action
+      ontology.py               rules: event → action and commitment
       links.py                  derived links; judged links via LLM, labelled
       flags/                    one module per flag rule
       verify.py                 auditor check
@@ -61,7 +64,7 @@ canopy/
 | 1. First real data | rest of day 1 | CoffeeBench converter → spans → ingest. Load 2–3 runs, including one KPI-pressure run | Trace view and flag list, on seed data | Real CoffeeBench events visible in the app |
 | **Checkpoint** | end of day 1 | Pick the target incidents and the second flag rule from what the data actually contains | — | Decision written into idea.md, out of "Parked" |
 | 2. Classify and flag | day 2 | `ontology.py` rules; derived links (shared ids); flag 1, unsourced action; flag 2 | Flag detail: linked events, derived vs judged clearly marked | Both flags fire on real data, with tests |
-| 3. Graph and auditor | days 2–3 | Judged links via LLM, with rationale and evidence; `canopy verify` | Graph view; auditor view (chain status, read-only record) | The demo script runs end to end |
+| 3. Graph and auditor | days 2–3 | Judged links via LLM, with rationale and evidence; `canopy verify` recomputes every hash in Python and compares with `verify_chain()` | Graph view; auditor view (chain status, read-only record) | The demo script runs end to end |
 | Stretch | if time | Agent Town converter (input provenance); generated Magentic Marketplace traces with injected incidents | Owner's first screen polish | — |
 
 Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
@@ -69,7 +72,8 @@ Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
 ## Working rules
 
 - Change the contract only through a new migration plus an edit to [data-contract.md](data-contract.md), in one commit. Tell whoever is building in Lovable.
-- Never edit an applied migration; add a new one.
+- Never edit an applied migration; add a new one. Until the hosted Supabase project exists, nothing shared has applied them, so they were edited in place once (5 Dec); from then on this rule holds.
+- Run `supabase test db` after any schema change.
 - Run `supabase db reset` after pulling schema changes. It re-applies the migrations and the seed.
 - Converters emit `canopy.spans.Span` and nothing else. Ingest reads only spans.
 - Every judged link carries a rationale and its evidence events. The database refuses one without them.
@@ -82,3 +86,6 @@ Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
 - The owner's first screen.
 - Who builds in Lovable.
 - Hosted Supabase project: who creates it, and in which account.
+- Flag triage. The frontend is read-only, so an owner cannot mark a flag reviewed or dismissed. If they should, add an RPC that changes only `flags.status`.
+- `agents` and `parties` can still be edited and are outside the chain. Changing a party's kind changes what counts as an outside origin.
+- Anchoring. A database superuser could rewrite the whole chain consistently. Publishing the latest hash outside the database (in the demo, or in a commit) would expose that. Vision, not prototype.

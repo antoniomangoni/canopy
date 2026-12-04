@@ -5,7 +5,7 @@ import argparse
 COMMANDS = {
     "convert": "convert a source's traces to spans (Phase 1)",
     "ingest": "load spans into the event log (Phase 1)",
-    "classify": "assign kinds and actions (Phase 2)",
+    "classify": "assign actions and commitments (Phase 2)",
     "link": "write derived and judged links (Phases 2-3)",
     "flag": "run the flag rules (Phase 2)",
     "verify": "check the hash chain (Phase 3)",

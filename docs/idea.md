@@ -2,7 +2,6 @@
 
 **Dated:** 4 Dec 2026
 **Track:** [The Autonomous Company](track-2-the-autonomous-company.md)
-**Supersedes:** [idea.md](idea.md), kept as an earlier draft
 **Terms:** as defined in [GLOSSARY.md](../GLOSSARY.md)
 
 This document grows as the team settles each question. Decisions are under "Settled"; questions deliberately left for later are under "Parked".
