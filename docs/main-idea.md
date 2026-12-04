@@ -1,0 +1,68 @@
+# Main idea
+
+**Dated:** 4 Dec 2026
+**Track:** [The Autonomous Company](track-2-the-autonomous-company.md)
+**Supersedes:** [idea.md](idea.md), kept as an earlier draft
+**Terms:** as defined in [GLOSSARY.md](../GLOSSARY.md)
+
+This document grows as the team settles each question. Decisions are under "Settled"; questions deliberately left for later are under "Parked".
+
+## In one line
+
+Traceability for agent-run businesses: record everything the agents do, classify it against an ontology of business actions, and let the humans responsible see it and check it.
+
+## Settled
+
+### Who it is for
+
+- **Owner** (primary): the human responsible for an agent-run business, who wants an overview of what its agents are doing.
+- **Auditor** (secondary): a third party who reads the record to check how the business behaved. The pitch is that the same record an owner uses can be handed to an auditor directly.
+
+### What it does
+
+- **Traceability is the product.** The prototype records, shows, and flags after the fact.
+- Stopping actions in real time (guardrails) is the vision. It is not built for the prototype.
+
+### What is recorded
+
+Everything an agent does or has a hand in, as seen from the harness:
+
+- tool calls with arguments and results (email, phone, bank, card, browser, terminal, files)
+- messages between agents, and between agents and humans
+- instructions an agent receives, and every change to them, including an agent rewriting a subagent's prompt
+- memory reads and writes
+- policies or commitments an agent writes down
+- money moved by or through an agent
+- visible reasoning
+- model and version per step
+- timestamps
+
+Activity with no agent involved (a human withdrawing money on their own) is not recorded.
+
+### Access level
+
+The prototype works only at the harness level: what the software running the agent can see. This is the same for open and closed models. Model internals (activations, probes) are named as further work and not attempted.
+
+### Record and view
+
+- The **event log** is the record: stored in a conventional database, not a graph store.
+- The **graph view** is drawn from the event log for seeing and analysing it.
+
+### Ontology
+
+- Raw events follow the OpenTelemetry GenAI conventions as the baseline.
+- The team's own ontology of business actions sits on top of that.
+- Classifying an event into a kind is done by rules, and is deterministic.
+- Semantic links (this message breaks that instruction) are judged by an LLM. Every judged link is labelled as such, with the events it rests on, so an auditor can tell the two apart.
+
+## Parked
+
+- **Target incidents.** Which Andon incidents the demo shows. Decide once the infrastructure exists. Note from the team: a forgotten policy *can* be caught after the fact, as a commitment with no later sign of being followed.
+- **Demo data.** Where the traces come from. Candidates are in [track-2-prior-art.md](track-2-prior-art.md).
+- **The owner's first screen.** Decide towards the end, once the system is in place.
+
+## Sources
+
+- [Track 2 notes](track-2-the-autonomous-company.md)
+- [Research notes](track-2-research-notes.md)
+- [Prior art](track-2-prior-art.md)
