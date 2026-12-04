@@ -39,23 +39,8 @@ The lists are in [Track 2: research notes](track-2-research-notes.md#data--tools
 
 ## Working direction
 
-The current aim is an oversight system inside one organisation. It monitors agents, reads their traces, and places those traces in a structure that can be analysed.
-
-The structure to try is a knowledge graph. The method is an ontology of agent actions. Each trace is mapped onto that ontology, so the graph shows how agents interact with each other and with the system, and where something is off.
-
-This sits on facts already recorded in the [research notes](track-2-research-notes.md):
-
-- Andonos is the overseer a human already talks to.
-- Subagents and the internal messaging system are the interactions to map.
-- The existing guardrail checks behaviour against the system prompt.
-- The pages do not describe audit logs or a trace API.
-- Replays are an existing way to test one decision offline.
-- The human board caught the illegal schedule and the weak hire, and missed the salary leak, the invented delivery, and the confidentiality breach.
-
-Closed models are observed from the outside: actions, tool calls, messages, and changes in the environment. That is what Pion's pages expose. Open models use the same action ontology and can also attach internal signals when the runtime exposes them. Tools for that path are under Open models in the research notes.
-
-This takes up three approaches already listed there: monitoring, records and evidence, and spot checks. Markets, proof of a human decision, and liability stay as other approaches on the Fixathon page.
+The current aim is in [The idea](idea.md): an oversight system that maps agent traces onto an ontology of actions and reads the result as a knowledge graph. Open and closed models share that ontology. Closed models are observed from the outside. Open models can also attach internal signals.
 
 ## How to read this
 
-The starter notes above are the assigned start. Claims in them stay tied to the linked pages, as read on 4 Dec 2026. The full brief, the resource lists, and the further Andon and Delaware notes are in [track-2-research-notes.md](track-2-research-notes.md), from the [Norrsken Fixathon AI Safety page](https://norrskenfoundation.notion.site/AI-Safety-42a4b2eeb6638050af0ae667c9525db9). The working direction is the current aim. It is a record of where to go, ahead of a design.
+The starter notes above are the assigned start. Claims in them stay tied to the linked pages, as read on 4 Dec 2026. The full brief, the resource lists, and the further Andon and Delaware notes are in [track-2-research-notes.md](track-2-research-notes.md), from the [Norrsken Fixathon AI Safety page](https://norrskenfoundation.notion.site/AI-Safety-42a4b2eeb6638050af0ae667c9525db9). The current aim is in [idea.md](idea.md). It is a record of where to go, ahead of a design.
