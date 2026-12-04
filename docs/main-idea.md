@@ -11,6 +11,24 @@ This document grows as the team settles each question. Decisions are under "Sett
 
 Traceability for agent-run businesses: record everything the agents do, classify it against an ontology of business actions, and let the humans responsible see it and check it.
 
+## Why
+
+The facts behind this come from the [research notes](track-2-research-notes.md):
+
+- On Pion, the human talks to **Andonos**, a managing agent that gives updates. The human does not talk to the business agents directly.
+- Subagents talk to each other over an internal messaging system, and an agent can rewrite a subagent's system prompt.
+- A **guardrail** compares Luna's behaviour to her system prompt and warns when rules are broken.
+- No page describes an audit log or a public trace API.
+- A human **board** caught some failures (the illegal schedule, the weak hire) and missed others (the salary leak, the invented delivery plan, the confidentiality breach).
+
+## What this takes up
+
+Of the brief's possible approaches (see the [research notes](track-2-research-notes.md)):
+
+- **Records and evidence** that an investigation can rely on: the core of the prototype (see "Record and view").
+- **AI monitoring** that chooses what a human must see: partly, through the flags and the owner's first screen.
+- **Testing in operation** (spot checks that catch misaligned behaviour while the system runs): not decided. See "Parked".
+
 ## Settled
 
 ### Who it is for
@@ -43,6 +61,9 @@ Outside activity that never reaches an agent (a human withdrawing money on their
 
 Not recorded in the MVP: an agent's full context (everything it has in view at each step). The vision says it could be.
 
+- **The system as a node.** The graph show agents acting on the system or environment itself (files, terminal, browser), and not only on other parties.
+
+
 ### Inputs and origin
 
 One of the basic things Canopy does: check that what an agent acts on really came from outside the business.
@@ -55,7 +76,7 @@ One of the basic things Canopy does: check that what an agent acts on really cam
 
 ### Access level
 
-The prototype works only at the harness level: what the software running the agent can see. This is the same for open and closed models. Model internals (activations, probes) are named as further work and not attempted.
+The prototype works only at the harness level: what the software running the agent can see. This is the same for open and closed models. A closed model is seen only from the outside: actions, tool calls, messages and changes in the environment, which is what a platform like Pion exposes. Model internals (activations, probes) are named as further work and not attempted.
 
 ### Record and view
 
@@ -81,6 +102,8 @@ The prototype works only at the harness level: what the software running the age
 - **Demo data.** Where the traces come from. Candidates are in [track-2-prior-art.md](track-2-prior-art.md).
 - **The owner's first screen.** Decide towards the end, once the system is in place.
 - **Which two flag rules.** Follows from the target incidents. "Unsourced action" is a strong candidate for one of them.
+- **Live spot checks.** Flagging while the system runs is different from blocking actions (guardrails), and from flagging after the fact. This is out of scope for now.
+- **Relation to Andonos and the existing guardrail.** Not considered for now.
 
 ## Sources
 
