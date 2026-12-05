@@ -35,6 +35,9 @@ TO_PARTY = "canopy.to_party"
 ENTRY_POINT = "canopy.entry_point"
 ORIGIN = "canopy.origin"
 IS_COMMITMENT = "canopy.is_commitment"
+# A dict of the source's other facts (ref, amount, channel, result ...); ingest
+# copies it to events.payload.
+PAYLOAD = "canopy.payload"
 
 
 class Span(BaseModel):

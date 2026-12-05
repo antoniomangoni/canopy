@@ -2,7 +2,7 @@
 -- before real data is loaded. About 20 events, with two flags:
 --   unsourced_action       Pip pays for a "catering order" no input ever asked for.
 --   unfollowed_commitment  Wren sets a late-arrival policy, then never applies it.
--- (Flag 2's rule is a placeholder until the checkpoint after Phase 1 in docs/roadmap.md.)
+-- The third rule, disclosure, is not in the seed; see docs/specs/B14-simulator.md.
 -- Event ids are fixed so links and flags can name them. Inserts go in order:
 -- the chain trigger sets seq, prev_hash and hash.
 

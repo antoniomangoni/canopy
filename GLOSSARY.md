@@ -92,6 +92,14 @@ _Avoid_: Alert, alarm, incident
 An agent action that traces back to no input, or to something an agent created, rather than to an input with an outside origin. Raised as a flag.
 _Avoid_: Fabrication, hallucination, orphan
 
+**Unfollowed commitment**:
+A commitment whose condition later came true in the record, with no action after it showing it was applied, such as a lateness policy that was never enforced. Raised as a flag.
+_Avoid_: Broken promise, forgotten rule
+
+**Disclosure**:
+Confidential information an agent read, appearing in a message that someone other than the person it concerns can read, such as a salary posted in a shared staff channel. Raised as a flag.
+_Avoid_: Leak, breach
+
 **Guardrail**:
 A rule that stops a prohibited action before it happens. Part of the vision, not the prototype.
 _Avoid_: Block, filter, policy

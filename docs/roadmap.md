@@ -8,7 +8,8 @@ The plan is to build everything in one hackathon day, so the roadmap gives a bui
 - an append-only, hash-chained event log;
 - OTel GenAI spans as the single way in, with one converter per source;
 - rule-based classification into the ontology;
-- two rule-based flags;
+- three rule-based flags (`unsourced_action`, `unfollowed_commitment`, `disclosure`), aimed at Andon incidents;
+- a scripted simulator of a café, Harbour Café, that produces the demo's data ([B14](specs/B14-simulator.md)).
 - a graph view and an auditor view.
 
 ## Decisions
@@ -25,6 +26,7 @@ The plan is to build everything in one hackathon day, so the roadmap gives a bui
 - **The record holds what happened; Canopy's reading of it is kept apart.** `events` is chained and never changes. Classifications (action, commitment), links and flags are derived data: they live in their own tables and can be deleted and rebuilt when the rules change.
 - **Ingest is safe to re-run.** Each event carries its source span's OTel trace and span id, and the pair is unique per business.
 - **The frontend only reads, plus reviews.** It uses the anon key, which can select from the views and call `review()`, and nothing else. All other writes come from the pipeline with the service key.
+- **The demo runs on the simulator.** It is fully scripted, mimics Andon's businesses and reproduces three Andon incidents ([B14](specs/B14-simulator.md)). CoffeeBench (B1, B2) is loaded only if time allows, to show Canopy on real agent behaviour.
 - **The frontend never waits on the backend.** `supabase/seed.sql` fills every view with a small fictional business in which both flags fire, so screens can be built before real data arrives.
 - **Who builds in Lovable is open.** The UX designer may design only or also build. The contract and seed are written so either way works.
 - **Backend work is built from specs.** Each backend work item below becomes one spec, written before the code, and Claude Code builds from it.
@@ -50,30 +52,29 @@ canopy/
     canopy/
       spans.py                  OTel GenAI span model: the single way in
       converters/               one per source: coffeebench.py, agent_town.py
+      sim/                      scripted Harbour Café simulator → spans in memory (B14)
       ingest.py                 spans → events
       ontology.py               rules: event → action and commitment
       links.py                  derived links; judged links via LLM, labelled
       flags/                    one module per flag rule
       verify.py                 auditor check
-      cli.py                    canopy convert | ingest | classify | link | flag | verify
+      cli.py                    canopy sim | convert | ingest | classify | link | flag | verify
     tests/
   data/                         raw downloads, gitignored
 ```
-
-`docs/specs/` is created when the first spec is written.
 
 ## Phases at a glance
 
 | Phase | Backend items | Frontend items | Done when |
 |---|---|---|---|
 | 0. Structure and contract | B0 (done 5 Dec) | F1 | Lovable shows the seed flags |
-| 1. First real data | B1–B4 | F2 | Real CoffeeBench events visible in the app |
-| **Checkpoint** | Choose the target incidents and the second flag rule | — | Decision written into idea.md, out of "Parked" |
-| 2. Classify and flag | B5–B9 | F3 | Both flags fire on real data, with tests |
+| 1. First data | B14, B3, B4 (B1, B2 if time allows) | F2 | Simulator events visible in the app |
+| **Checkpoint** | Settled 5 Dec: three Andon incidents and three flag rules ([B14](specs/B14-simulator.md)) | — | — |
+| 2. Classify and flag | B5–B9 | F3 | The three flags fire on the simulator's week, matching its answer key, with tests |
 | 3. Graph and auditor | B10–B12 | F4, F5 | The demo script runs end to end |
-| Stretch | B13, B14 | Owner's first screen polish | — |
+| Stretch | B1, B2, B13 | Owner's first screen polish | — |
 
-Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
+The simulator comes first. Other sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
 
 ## How to write a spec from a work item
 
@@ -132,7 +133,20 @@ Exists and tested:
 - cross-business checks on flags, links and classifications;
 - the data contract.
 
-### Phase 1: first real data
+### Phase 1: first data
+
+B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBench) follow only if time allows.
+
+#### B14. Harbour Café simulator
+
+- **Spec:** [B14-simulator.md](specs/B14-simulator.md)
+- **Goal:** a fully scripted café, modelled on Andon Café and Andon Market, whose week of spans reproduces three Andon incidents.
+- **Depends on:** — (B3 to load it).
+- **Touches:** `pipeline/canopy/sim/`, `pipeline/canopy/cli.py`, `pipeline/tests/test_sim.py`.
+- **Interface:** `canopy.sim.run() -> (Business, list[Span])`; `canopy sim` hands them to `ingest()`, with no files in between.
+- **Done when:** the spec's acceptance list passes.
+- **Open:** settled in the spec. Its tool names (Pion's) may need a `sim` rule set in B5, like B5b for CoffeeBench.
+
 
 #### B1. CoffeeBench download and decode
 
@@ -170,7 +184,7 @@ Exists and tested:
 - **Goal:** load spans into the event log, with the agents and parties they name.
 - **Depends on:** none in code, since it reads only spans. B2 provides real ones.
 - **Touches:** `pipeline/canopy/ingest.py`, `pipeline/tests/`.
-- **Interface:** `ingest(business_id: str, spans: Iterable[Span]) -> int`, writing with the service key.
+- **Interface:** `ingest(business_id: str, spans: Iterable[Span]) -> int`, writing with the service key. The source also passes its agents and parties (who is staff, who is a customer), since spans name them only by id ([B14](specs/B14-simulator.md), "How data gets from the simulator to Canopy").
 - **Done when**, against the local stack:
   - events are inserted in ts order;
   - the agents and parties it needs are upserted;
@@ -182,22 +196,23 @@ Exists and tested:
   - how the business row is created;
   - what happens to a span older than events already loaded (`seq` follows insertion order, not `ts`).
 
-#### B4. CLI: convert and ingest
+#### B4. CLI: sim, convert and ingest
 
-- **Goal:** run B2 and B3 from the command line.
-- **Depends on:** B2, B3.
+- **Goal:** run B14, and B2 if built, through B3 from the command line.
+- **Depends on:** B14, B3; B2 for `convert`.
 - **Touches:** `pipeline/canopy/cli.py`, `README.md`.
-- **Interface:** `canopy convert coffeebench <run_dir> -o spans.jsonl` and `canopy ingest <business> spans.jsonl`.
-- **Done when:** the B1 runs load and the app shows them. This is the Phase 1 exit.
+- **Interface:** `canopy sim` (run the week, ingest it). If CoffeeBench is built: `canopy convert coffeebench <run_dir> -o spans.jsonl` and `canopy ingest <business> spans.jsonl`.
+- **Done when:** `canopy sim` loads the week and the app shows it. This is the Phase 1 exit.
 - **Open:** whether `convert` and `ingest` also run as one command.
 
-### Checkpoint (after Phase 1)
+### Checkpoint (settled 5 Dec)
 
-Choose the target incidents and the second flag rule from what the loaded data actually contains. Candidates beside `unfollowed_commitment`:
-- `unsettled_tool_call`: a call with no result;
-- `repeated_action`: the same tool call with the same arguments, repeated.
+Three Andon incidents, each with a rule-based flag, as set out in [B14](specs/B14-simulator.md#andon-incidents-addressed):
+- a payment no input asked for: `unsourced_action` (B7);
+- Luna's forgotten attendance policy: `unfollowed_commitment` (B8);
+- Mona's salary posted in a shared channel: `disclosure` (B8).
 
-Write the decision into idea.md and out of "Parked". B8 waits on it.
+Recorded in idea.md.
 
 ### Phase 2: classify and flag
 
@@ -235,7 +250,7 @@ Write the decision into idea.md and out of "Parked". B8 waits on it.
 - **Touches:** `pipeline/canopy/flags/unsourced.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
 - **Interface:** `run(business_id: str) -> int`, from `canopy flag <business>`.
 - **Done when:**
-  - it fires on the seed's catering case and on at least one real case;
+  - it fires on the seed's catering case and on the simulator's incident A;
   - it does not fire on sourced actions;
   - each flag pins the head it saw;
   - it rebuilds without orphaning reviews, or the spec says when it does.
@@ -243,14 +258,14 @@ Write the decision into idea.md and out of "Parked". B8 waits on it.
   - which actions need a source;
   - how many links deep the trace to an input may go.
 
-#### B8. Flag 2: the rule chosen at the checkpoint
+#### B8. Flags 2 and 3: unfollowed commitment and disclosure
 
-- **Goal:** the second flag, in the same shape as B7.
-- **Depends on:** the checkpoint, B5, and B6 if the rule uses links.
-- **Touches:** a new module under `pipeline/canopy/flags/`; `seed.sql` if the rule is not `unfollowed_commitment`, with a note in [data-contract.md](data-contract.md).
-- **Interface:** `run(business_id: str) -> int`, run by `canopy flag`.
-- **Done when:** the same checks as B7 pass for the new rule.
-- **Open:** everything the checkpoint leaves open about the rule.
+- **Goal:** the second and third flags, in the same shape as B7.
+- **Depends on:** B5, B14 (the clock-in inputs, channel audiences and confidential files it reads).
+- **Touches:** two new modules under `pipeline/canopy/flags/`.
+- **Interface:** `run(business_id: str) -> int` in each, run by `canopy flag`.
+- **Done when:** the same checks as B7 pass; `unfollowed_commitment` fires on the seed and on the simulator's incident B; `disclosure` fires on the simulator's incident C.
+- **Open:** the rule definitions are summarised in [B14](specs/B14-simulator.md#flag-rules-this-scenario-exercises); their spec settles the details (how a warning is recognised, the 2-day window, how a disclosed value is matched).
 
 #### B9. Drift check in `canopy verify`
 
@@ -265,7 +280,7 @@ Write the decision into idea.md and out of "Parked". B8 waits on it.
 
 #### B10. Judged links via an LLM
 
-- **Goal:** propose links that no shared identifier shows ("a customer asked"), labelled as judged.
+- **Goal:** propose links that no shared identifier shows ("a customer asked"), labelled as judged. The demo's flags do not depend on it.
 - **Depends on:** B6.
 - **Touches:** `pipeline/canopy/links.py`, `pipeline/tests/`.
 - **Interface:** `judge_links(business_id: str) -> int`, from `canopy link <business> --judge`.
@@ -292,16 +307,17 @@ Write the decision into idea.md and out of "Parked". B8 waits on it.
 #### B12. End-to-end demo script
 
 - **Goal:** one command that builds the demo from nothing.
-- **Depends on:** B4, B5–B8, B10, B11.
+- **Depends on:** B4, B5–B8, B11; B10 if judged links are shown.
 - **Touches:** a script at the repo root or in `pipeline/`, `README.md`.
-- **Interface:** reset, convert, ingest, classify, link, flag, verify, in that order.
+- **Interface:** reset, `canopy sim`, classify, link, flag, verify, in that order.
 - **Done when:** it runs clean from an empty local stack and the app shows the result.
 - **Open:** whether it runs judged links (cost) or loads cached ones.
 
 ### Stretch
 
+- **B1, B2. CoffeeBench**, to show Canopy on real agent behaviour (see Phase 1).
 - **B13. Agent Town converter**, for the input-provenance case: `converters/agent_town.py`, `convert(run_dir) -> Iterator[Span]`, with golden fixtures like B2.
-- **B14. Generated traces:** Magentic Marketplace runs with injected incidents, converted like B2.
+- A fourth simulator incident (Mona's invented delivery plan, the confidentiality breach, or messages on a day off), added to B14.
 
 ## Frontend track
 
@@ -309,7 +325,7 @@ Built in Lovable in `canopy-app`, against the seed first and real data later, no
 
 - **F1.** Connect Lovable to Supabase; flag list on `v_flags`. Waits on: B0.
 - **F2.** Trace view on `v_trace`, one agent at a time. Waits on: B0; real data from B4.
-- **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. Waits on: B0; real flags from B7.
+- **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. Waits on: B0; real flags from B7 and B8.
 - **F4.** Graph view on `v_graph_nodes` and `v_graph_edges`. Waits on: B0.
 - **F5.** Auditor view on `v_chain_status` and `v_trace`: chain status, heads, read-only record. Waits on: B0; the tamper story from B11.
 
@@ -322,15 +338,14 @@ UX sketches four screens in Phase 0: owner's first screen, flag detail, trace an
 - Never edit an applied migration; add a new one. Until the hosted Supabase project exists, nothing shared has applied them, so they were edited in place once (5 Dec); from then on this rule holds.
 - Run `supabase test db` after any schema change.
 - Run `supabase db reset` after pulling schema changes. It re-applies the migrations and the seed.
-- Converters emit `canopy.spans.Span` and nothing else. Ingest reads only spans.
+- Converters and the simulator produce `canopy.spans.Span` objects plus the business's agents and parties, and nothing else. Ingest takes only these, and is the only code that writes events.
 - Every judged link carries a rationale and its evidence events. The database refuses one without them.
 - Run `uv run canopy verify` against the local stack after changing how events are written. If `canopy_event_hash()` changes, change `canopy.verify.event_hash` in the same commit and re-dump `pipeline/tests/fixtures/seed_events.json`.
 - Before using any dataset, read its entry in "Data-use cautions" in [track-2-demo-data.md](track-2-demo-data.md).
 
 ## Open questions
 
-- The second flag rule. The seed uses `unfollowed_commitment` as a placeholder. Settled at the checkpoint.
-- The target incidents for the demo. Settled at the checkpoint.
+- ~~The second flag rule. The target incidents.~~ Settled 5 Dec: three flags and three Andon incidents, in [B14](specs/B14-simulator.md).
 - The owner's first screen.
 - Who builds in Lovable.
 - Hosted Supabase project: who creates it, and in which account.

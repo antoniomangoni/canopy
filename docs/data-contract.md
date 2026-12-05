@@ -44,10 +44,10 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `action` | text, nullable | Business action: `hire`, `fire`, `pay`, `spend`, `commit_to_policy`, `commit_to_party`, `disclose_information`, `delegate`, `change_instructions`, `contact_human` (see "Actions" below). Canopy's classification, not part of the record: null until classification has run, and it can change when the rules do |
 | `model` | text, nullable | Model and version for this step. Null for inputs |
 | `summary` | text | One human-readable line. Always present |
-| `payload` | jsonb | Everything else from the source: tool name, amount, order id, prompt text |
+| `payload` | jsonb | Everything else from the source: tool name, amount, order id, prompt text. Common keys: `ref` (the order or owner instruction acted on), `channel` and `audience` (Slack messages), `result` (what a read tool returned) |
 | `to_agent_id`, `to_party_id` | text, nullable | Who it was addressed to, if anyone |
 | `is_input` | boolean | True if it came from outside the business |
-| `entry_point` | text, nullable | Inputs only: `order_system`, `inbox`, `staff_chat`, `owner_console` … |
+| `entry_point` | text, nullable | Inputs only: `order_system`, `inbox`, `staff_chat`, `owner_console`, `clock_in`, `bank` |
 | `origin_party_id`, `origin_name`, `origin_kind` | text, nullable | Inputs only: the outside party that created it |
 | `is_commitment` | boolean | Notes only: a note that binds the agent's future behaviour. Classification, like `action`: false until it has run |
 | `is_flagged` | boolean | True if any flag includes this event |
@@ -77,7 +77,7 @@ What each value of `action` means. An event has at most one. How each is detecte
 |---|---|---|
 | `flag_id` | uuid | |
 | `business_id` | text | |
-| `rule` | text | `unsourced_action`, or the second rule (still to be chosen; the seed uses `unfollowed_commitment`) |
+| `rule` | text | `unsourced_action`, `unfollowed_commitment` or `disclosure`. The seed has the first two |
 | `summary` | text | One line for a human |
 | `status` | text | `open`, `reviewed` or `dismissed`: the latest review's decision, or `open` if there is none |
 | `created_at` | timestamptz | When the flag was raised |

@@ -6,6 +6,7 @@ Traceability for agent-run businesses. Canopy records everything the agents runn
 - Terms: [GLOSSARY.md](GLOSSARY.md)
 - How and in what order: [docs/roadmap.md](docs/roadmap.md)
 - What the frontend reads: [docs/data-contract.md](docs/data-contract.md)
+- The demo business and the Andon incidents it reproduces: [docs/specs/B14-simulator.md](docs/specs/B14-simulator.md)
 
 This repo holds the database schema and the Python pipeline. The frontend is a separate Lovable project (`canopy-app`) that reads the Supabase views described in the data contract.
 

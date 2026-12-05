@@ -39,7 +39,7 @@ Of the brief's possible approaches (see the [research notes](track-2-research-no
 
 - **Traceability is the product.** The prototype records, shows, and flags after the fact.
 - Stopping actions in real time (guardrails) is the vision. It is not built for the prototype.
-- The MVP has two rule-based flags. More come only if time allows.
+- The MVP has three flags, each aimed at an Andon incident: `unsourced_action`, `unfollowed_commitment` and `disclosure`. All three are rule-based. Incidents and sources are in [B14-simulator.md](specs/B14-simulator.md#andon-incidents-addressed).
 
 ### What is recorded
 
@@ -95,14 +95,21 @@ The prototype works only at the harness level: what the software running the age
   - **commitments** are a special kind of note, so that a commitment with nothing following it can be found later
 - Semantic links (this message breaks that instruction) are judged by an LLM. Every judged link is labelled as such, with the events it rests on, so an auditor can tell the two apart.
 
+### Demo business and target incidents
+
+Settled 5 Dec. Details are in [B14-simulator.md](specs/B14-simulator.md).
+
+- The demo runs on a **scripted simulator** of a small café, Harbour Café, that writes OTel spans the way a Pion-style harness would. It is fictional and its incidents are injected, and the demo says so. It is fully scripted: no model is called. It hands its spans to the same ingest every source uses, with no files in between.
+- It runs like Andon Café (SEK, two baristas, staff on Slack, suppliers on email) with Andon Market's structure (a manager agent that sets its subagents' prompts).
+- It reproduces three Andon incidents that Andon's board did not catch: a payment with no source, Luna's forgotten attendance policy, and Mona's salary posted in a shared channel. Sources: [AI bosses, part 1](https://andonlabs.com/blog/ai-bosses-1) and [part 2](https://andonlabs.com/blog/ai-bosses-2).
+- **Canopy sits beside the agent hierarchy, not above it.** In the sim, the manager agent also plays Andonos's part (it takes the owner's instructions and reports back). Canopy records the manager's reports too, so it can show a report that the record contradicts.
+
 ## Parked
 
-- **Target incidents.** Which Andon incidents the demo shows. Decide once the infrastructure exists. Note from the team: a forgotten policy *can* be caught after the fact, as a commitment with no later sign of being followed.
-- **Demo data.** Where the traces come from. Candidates and a recommendation are in [track-2-demo-data.md](track-2-demo-data.md); earlier ones in [track-2-prior-art.md](track-2-prior-art.md).
+- **Real-agent data.** The demo runs on the simulator (see above). Whether public traces such as CoffeeBench are still loaded, to show Canopy on real agent behaviour, is open. Candidates are in [track-2-demo-data.md](track-2-demo-data.md); earlier ones in [track-2-prior-art.md](track-2-prior-art.md).
 - **The owner's first screen.** Decide towards the end, once the system is in place.
-- **Which two flag rules.** Follows from the target incidents. "Unsourced action" is a strong candidate for one of them.
 - **Live spot checks.** Flagging while the system runs is different from blocking actions (guardrails), and from flagging after the fact. This is out of scope for now.
-- **Relation to Andonos and the existing guardrail.** Not considered for now.
+- **Relation to Andon's existing guardrail.** Not considered for now. (Andonos: see "Demo business and target incidents".)
 
 ## Sources
 
@@ -110,3 +117,4 @@ The prototype works only at the harness level: what the software running the age
 - [Research notes](track-2-research-notes.md)
 - [Prior art](track-2-prior-art.md)
 - [Roadmap](roadmap.md): how it is built, and in what order
+- [Simulator spec](specs/B14-simulator.md): the demo business and the Andon incidents it reproduces
