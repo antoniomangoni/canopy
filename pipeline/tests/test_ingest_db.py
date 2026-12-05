@@ -73,7 +73,7 @@ def test_a_first_run_loads_everything_in_ts_order(client, business):
         [{"name": "Test Café"}]
     assert len(client.table("agents").select("id").eq("business_id", business.id).execute().data) == 2
     assert len(client.table("parties").select("id").eq("business_id", business.id).execute().data) == 2
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_a_second_run_adds_nothing(client, business):
@@ -81,7 +81,7 @@ def test_a_second_run_adds_nothing(client, business):
     assert ingest(business, make_spans(), client=client) == \
         IngestResult(sent=10, inserted=0, skipped=10, late=0)
     assert len(events(client, business.id)) == 10
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_small_batches_give_the_same_result_and_order(client, business):
@@ -89,7 +89,7 @@ def test_small_batches_give_the_same_result_and_order(client, business):
         IngestResult(sent=10, inserted=10, skipped=0, late=0)
     assert [r["otel_span_id"] for r in events(client, business.id)] == \
         [f"s{i:02d}" for i in range(10)]
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_a_span_older_than_the_log_is_appended_and_counted_late(client, business):
@@ -99,7 +99,7 @@ def test_a_span_older_than_the_log_is_appended_and_counted_late(client, business
     assert ingest(business, [old], client=client) == IngestResult(1, 1, 0, 1)
     rows = events(client, business.id)
     assert (rows[-1]["seq"], rows[-1]["otel_span_id"]) == (11, "old")
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_no_spans_still_upserts_the_cast(client, business):

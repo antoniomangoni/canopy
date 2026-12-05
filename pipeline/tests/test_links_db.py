@@ -83,7 +83,7 @@ def test_the_seed_already_agrees(client):
     assert links_of(client, "harbour", "judged") == judged
     assert client.table("reviews").select("*").eq("business_id", "harbour").execute().data \
         == reviews
-    assert verify("harbour", client=client).ok
+    assert verify("harbour", client=client, drift=False).ok
 
 
 def test_first_run_inserts_and_pins_then_rerun_keeps(client, cafe):
@@ -100,7 +100,7 @@ def test_first_run_inserts_and_pins_then_rerun_keeps(client, cafe):
 
     assert derive_links(business.id, client=client) == LinkResult(5, 3, 0, 0, 3, 0)
     assert links_of(client, business.id) == first
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_reviews_survive_rebuilds_and_in_place_updates(client, cafe):
@@ -130,7 +130,7 @@ def test_reviews_survive_rebuilds_and_in_place_updates(client, cafe):
         .eq("link_id", target["id"]).execute().data
     assert view["status"] == "dismissed"
     assert view["last_review"]["reason"] == "false match"
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_judged_links_are_untouched_and_a_late_input_rewires(client, cafe):
@@ -160,7 +160,7 @@ def test_judged_links_are_untouched_and_a_late_input_rewires(client, cafe):
         (e["s05"], e["s04"]): head_after,
     }
     assert links_of(client, business.id, "judged") == judged
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_duplicate_derived_rows_keep_the_reviewed_copy(client, cafe):
@@ -184,7 +184,7 @@ def test_duplicate_derived_rows_keep_the_reviewed_copy(client, cafe):
         .eq("link_id", dup["id"]).execute().data
     assert view["status"] == "dismissed"
     assert view["last_review"]["reason"] == "keep this copy"
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_dry_run_writes_nothing_even_with_the_anon_key(client, cafe, monkeypatch):

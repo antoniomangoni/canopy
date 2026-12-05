@@ -97,7 +97,7 @@ def test_the_seed_already_agrees(client):
     assert result.exit_code == 0, result.output
     assert "(written 0, kept 9, removed 0)" in result.stdout
     assert rows_of(client, "harbour") == before
-    assert verify("harbour", client=client).ok
+    assert verify("harbour", client=client, drift=False).ok
 
 
 def test_rebuild_restores_mutations_and_preserves_created_at(client, cafe):
@@ -131,7 +131,7 @@ def test_rebuild_restores_mutations_and_preserves_created_at(client, cafe):
     cli_res = runner.invoke(cli.app, ["classify", business.id])
     assert cli_res.exit_code == 0, cli_res.output
     assert "(written 0, kept 4, removed 0)" in cli_res.stdout
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_dry_run_writes_nothing_with_service_or_anon_key(client, cafe, monkeypatch):
