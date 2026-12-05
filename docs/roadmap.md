@@ -285,19 +285,18 @@ Recorded in idea.md.
 
 ### Phase 3: graph and auditor
 
-#### B10. Judged links via an LLM
+#### B10. Judged links via an LLM (built 5 Dec)
 
+- **Spec:** [B10-judged-links.md](specs/B10-judged-links.md)
 - **Goal:** propose links that no shared identifier shows ("a customer asked"), labelled as judged. The demo's flags do not depend on it.
 - **Depends on:** B6.
-- **Touches:** `pipeline/canopy/links.py`, `pipeline/tests/`.
-- **Interface:** `judge_links(business_id: str) -> int`, from `canopy link <business> --judge`.
+- **Touches:** `pipeline/canopy/links.py`, `pipeline/canopy/cli.py`, `pipeline/pyproject.toml` (`anthropic`), `pipeline/tests/`, `scripts/demo.sh`.
+- **Interface:** `judge_links(business_id, *, client=None, model_client=None, dry_run=False, max_calls=4, cache_dir=None) -> JudgeResult`, from `canopy link <business> --judge [--max-calls N]` (derived links first, then judged).
 - **Done when:**
   - each link stores `basis = 'judged'`, a rationale and its evidence events, and shows as suggested until reviewed;
   - a test with a mocked model checks what is stored;
   - the cost of a run is bounded and its answers are cached, so a re-run makes no calls.
-- **Open:**
-  - the model and the prompt (read the claude-api skill when writing the spec);
-  - which pairs of events are candidates.
+- **Decided:** model `claude-opus-5-5` (override with `CANOPY_JUDGE_MODEL`), effort medium, structured output, server-side fallback on refusal. Candidates are whole windows of 120 events (overlap 20, reasoning skipped), not pre-picked pairs, since "a customer asked" links are the ones no rule finds; validation, not the prompt, guarantees a link's shape. Answers are cached on disk by prompt hash; `--max-calls` (default 4) bounds a run. Reviewed judged links are never deleted. The simulated week (115 non-reasoning events) is one window, one call.
 
 #### B11. Tamper demo (built 5 Dec)
 

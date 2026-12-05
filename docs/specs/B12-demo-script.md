@@ -14,10 +14,11 @@
 ## Interface
 
 ```
-scripts/demo.sh [--no-reset] [--tamper] [--help]
+scripts/demo.sh [--no-reset] [--judge] [--tamper] [--help]
 ```
 
 - `--no-reset`: skip `supabase db reset`. Every later step is safe to re-run (ingest skips spans it has, the others rebuild in place), so this re-runs the pipeline on the current database.
+- `--judge`: after the derived links, run `canopy link harbour-sim --judge` ([B10](B10-judged-links.md)). Off by default: it needs Anthropic credentials and costs money on the first run (re-runs come from its cache).
 - `--tamper`: after verify, run `canopy tamper harbour-sim --yes`. Off by default, because it leaves the log rewritten, and the app then shows a broken record.
 - Environment: the env file is `$CANOPY_ENV_FILE`, else `<repo>/.env` (from `.env.example`). It must set `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
 - Exit codes: 0 when every step ran; otherwise the failing step's exit code, after a line naming the step. 2 for usage errors and failed preflight checks.
@@ -38,7 +39,7 @@ Each step prints a header (`==> Load the simulated week`) before it runs, so a s
 
 ## Decisions
 
-- **Judged links (cost) or cached ones:** neither for now. B10 is not built, so the demo shows only derived links on the simulated week; the seed's business (`harbour`) keeps its hand-written judged links for the app's "judged" state. When B10 lands, a `--judge` option adds `canopy link harbour-sim --judge` with its cache.
+- **Judged links (cost):** opt-in. By default the demo shows only derived links on the simulated week; `--judge` adds `canopy link harbour-sim --judge` (B10), whose answers are cached. The seed's business (`harbour`) keeps its hand-written judged links for the app's "judged" state.
 - **Shell, not a `canopy` command:** the steps span the Supabase CLI and two uv projects (`sim/`, `pipeline/`); `canopy` does not depend on the simulator, by design (B14).
 - **Which business:** `harbour-sim`, the simulated week, because the demo's three incidents are there. The seed's `harbour` is reset but not re-run, so its hand-written classifications, links, flags and review stay as the seed wrote them.
 - **Tamper opt-in and last:** it rewrites the record, so it runs after everything else and only when asked.

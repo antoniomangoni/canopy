@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the Canopy demo from nothing on the local stack (docs/specs/B12-demo-script.md):
-# reset, load the simulated week, classify, link, flag, verify; optionally tamper.
+# reset, load the simulated week, classify, link, flag, verify; optionally judge links and tamper.
 set -euo pipefail
 
 BUSINESS="harbour-sim"
@@ -9,11 +9,13 @@ ENV_FILE="${CANOPY_ENV_FILE:-$ROOT/.env}"
 
 usage() {
   cat <<EOF
-Usage: scripts/demo.sh [--no-reset] [--tamper] [--help]
+Usage: scripts/demo.sh [--no-reset] [--judge] [--tamper] [--help]
 
 Builds the demo on the local Supabase stack (start it first with: supabase start).
 
   --no-reset   keep the current database; re-run the pipeline on it (every step is safe to re-run)
+  --judge      also propose judged links with Claude (canopy link $BUSINESS --judge);
+               needs ANTHROPIC_API_KEY or ant auth login, and costs money on the first run (then cached)
   --tamper     finish with the tamper demo (canopy tamper $BUSINESS --yes); leaves the log rewritten
   --help       show this
 
@@ -25,10 +27,12 @@ fail() { echo "demo.sh: $*" >&2; exit 2; }
 
 RESET=1
 TAMPER=0
+JUDGE=0
 for arg in "$@"; do
   case "$arg" in
     --no-reset) RESET=0 ;;
     --tamper) TAMPER=1 ;;
+    --judge) JUDGE=1 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; fail "unknown option: $arg" ;;
   esac
@@ -82,6 +86,9 @@ fi
 step "Load the simulated week" in_dir "$ROOT/sim" uv run --env-file "$ENV_FILE" harbour-sim
 step "Classify actions and commitments" canopy classify "$BUSINESS"
 step "Derive links" canopy link "$BUSINESS"
+if [ "$JUDGE" -eq 1 ]; then
+  step "Propose judged links with Claude" canopy link "$BUSINESS" --judge
+fi
 step "Run the flag rules" canopy flag "$BUSINESS"
 step "Verify the record" canopy verify --business "$BUSINESS"
 

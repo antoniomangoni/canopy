@@ -155,15 +155,14 @@ def link(
     dry_run: Annotated[bool, typer.Option("--dry-run",
                                           help="show what would change; write nothing")] = False,
     judge: Annotated[bool, typer.Option("--judge",
-                                        help="also write LLM-judged links (Phase 3)")] = False,
+                                        help="then also propose links with Claude "
+                                             "(docs/specs/B10-judged-links.md)")] = False,
+    max_calls: Annotated[int, typer.Option("--max-calls", min=0,
+                                           help="with --judge: most model calls this run "
+                                                "(cached windows are free)")] = 4,
 ) -> None:
     from canopy import links
 
-    if judge:
-        try:
-            links.judge_links(business)
-        except NotImplementedError:
-            _fail("canopy link --judge: not implemented yet (Phase 3)")
     try:
         r = links.derive_links(business, dry_run=dry_run)
     except (LookupError, ValueError) as e:
@@ -177,6 +176,27 @@ def link(
     else:
         typer.echo(f"{head} (inserted {r.inserted}, updated {r.updated}, kept {r.kept}, "
                    f"removed {r.removed})")
+    if not judge:
+        return
+
+    try:
+        j = links.judge_links(business, dry_run=dry_run, max_calls=max_calls)
+    except (LookupError, ValueError) as e:
+        _fail(str(e))
+    except RuntimeError as e:  # Anthropic credentials (or Supabase env) missing
+        _fail(str(e))
+    head = f"{business}: {j.proposed} judged links proposed"
+    tail = f"{j.calls} calls, {j.cached} cached"
+    if j.skipped:
+        tail += f", {j.skipped} windows not called (--max-calls {max_calls})"
+    if j.stopped:
+        tail += f", {len(j.stopped)} windows gave no answer ({', '.join(j.stopped)})"
+    if dry_run:
+        typer.echo(f"{head} (would insert {j.inserted}, update {j.updated}, keep {j.kept}, "
+                   f"remove {j.removed}; {tail}; dry run, nothing written)")
+    else:
+        typer.echo(f"{head} (inserted {j.inserted}, updated {j.updated}, kept {j.kept}, "
+                   f"removed {j.removed}; {tail})")
 
 
 @app.command(help=COMMANDS["flag"])
