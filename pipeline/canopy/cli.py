@@ -1,9 +1,8 @@
-"""Command line: canopy sim | convert | ingest | classify | link | flag | verify."""
+"""Command line: canopy convert | ingest | classify | link | flag | verify."""
 
 import argparse
 
 COMMANDS = {
-    "sim": "run the scripted Harbour Café week and ingest it (Phase 1)",
     "convert": "convert a source's traces to spans (Phase 1)",
     "ingest": "load spans into the event log (Phase 1)",
     "classify": "assign actions and commitments (Phase 2)",

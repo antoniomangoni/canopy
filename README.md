@@ -14,6 +14,7 @@ This repo holds the database schema and the Python pipeline. The frontend is a s
 
 - `supabase/`: migrations (event log, hash chain, read views) and seed data
 - `pipeline/`: Python package `canopy` (converters, ingest, classification, links, flags)
+- `sim/`: Harbour Café, the scripted demo business (package `harbour_sim`). Not part of Canopy: it uses the `canopy` package the way a real customer's harness would
 - `data/`: raw dataset downloads, gitignored
 - `docs/`: design and research notes
 
@@ -30,6 +31,15 @@ cd pipeline
 uv sync
 uv run pytest
 uv run canopy --help
+```
+
+Play the simulated week (no database needed with `--dry-run`):
+
+```sh
+cd sim
+uv sync
+uv run pytest
+uv run harbour-sim --dry-run   # without --dry-run it loads the week through canopy.ingest (needs the env vars above)
 ```
 
 Test the database's guarantees (append-only, hash chain, read-only frontend role):

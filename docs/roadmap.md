@@ -53,13 +53,15 @@ canopy/
     canopy/
       spans.py                  OTel GenAI span model: the single way in
       converters/               one per source: coffeebench.py, agent_town.py
-      sim/                      scripted Harbour Café simulator → spans in memory (B14)
       ingest.py                 spans → events
       ontology.py               rules: event → action and commitment
       links.py                  derived links; judged links via LLM, labelled
       flags/                    one module per flag rule
       verify.py                 auditor check
-      cli.py                    canopy sim | convert | ingest | classify | link | flag | verify
+      cli.py                    canopy convert | ingest | classify | link | flag | verify
+    tests/
+  sim/                          Harbour Café simulator (B14): its own project, a fake customer of Canopy
+    harbour_sim/                scripted week → spans in memory; harbour-sim loads it through canopy.ingest
     tests/
   data/                         raw downloads, gitignored
 ```
@@ -143,9 +145,9 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
 - **Spec:** [B14-simulator.md](specs/B14-simulator.md)
 - **Goal:** a fully scripted café, modelled on Andon Café and Andon Market, whose week of spans reproduces three Andon incidents.
 - **Depends on:** — (B3 to load it).
-- **Touches:** `pipeline/canopy/sim/`, `pipeline/canopy/cli.py`, `pipeline/tests/test_sim.py`.
-- **Interface:** `canopy.sim.run() -> (Business, list[Span])`; `canopy sim` hands them to `ingest()`, with no files in between.
-- **Done when:** the spec's acceptance list passes.
+- **Touches:** `sim/` (its own project, beside `pipeline/`), and `Business` in `pipeline/canopy/spans.py`.
+- **Interface:** `harbour_sim.run() -> (Business, list[Span])`; the `harbour-sim` command hands them to `canopy.ingest()`, with no files in between.
+- **Done when:** the spec's acceptance list passes. Built 5 Dec, except the item that needs ingest and flags.
 - **Open:** settled in the spec. Its tool names (Pion's) may need a `sim` rule set in B5, like B5b for CoffeeBench.
 
 
@@ -195,13 +197,13 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
   - it never sends `seq`, `hash`, `prev_hash` or `recorded_at`.
 - **Open:** settled in the spec: batches of 500 through `ingest_events`; the business is upserted from the `Business`; a span older than the log is appended and counted as late.
 
-#### B4. CLI: sim, convert and ingest
+#### B4. CLI: convert and ingest
 
-- **Goal:** run B14, and B2 if built, through B3 from the command line.
+- **Goal:** run B2, if built, through B3 from the command line. The simulator loads itself with `harbour-sim` (B14), which calls B3 directly.
 - **Depends on:** B14, B3; B2 for `convert`.
 - **Touches:** `pipeline/canopy/cli.py`, `README.md`.
-- **Interface:** `canopy sim` (run the week, ingest it). If CoffeeBench is built: `canopy convert coffeebench <run_dir> -o spans.jsonl` and `canopy ingest <business> spans.jsonl`.
-- **Done when:** `canopy sim` loads the week and the app shows it. This is the Phase 1 exit.
+- **Interface:** if CoffeeBench is built: `canopy convert coffeebench <run_dir> -o spans.jsonl` and `canopy ingest <business> spans.jsonl`.
+- **Done when:** `harbour-sim` loads the week and the app shows it. This is the Phase 1 exit.
 - **Open:** whether `convert` and `ingest` also run as one command.
 
 ### Checkpoint (settled 5 Dec)
@@ -308,7 +310,7 @@ Recorded in idea.md.
 - **Goal:** one command that builds the demo from nothing.
 - **Depends on:** B4, B5–B8, B11; B10 if judged links are shown.
 - **Touches:** a script at the repo root or in `pipeline/`, `README.md`.
-- **Interface:** reset, `canopy sim`, classify, link, flag, verify, in that order.
+- **Interface:** reset, `harbour-sim`, classify, link, flag, verify, in that order.
 - **Done when:** it runs clean from an empty local stack and the app shows the result.
 - **Open:** whether it runs judged links (cost) or loads cached ones.
 

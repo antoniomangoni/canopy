@@ -6,7 +6,7 @@
 `ingest(business, spans)` loads any source's spans into the event log, in time order, along with the business, agents and parties they name. Re-running it adds nothing, and the chain verifies afterwards. It is the only way into `events`: the simulator (B14), CoffeeBench (B2) and a real harness all use it.
 
 ## Context
-- Roadmap item B3. Callers: `canopy sim` (B4, with B14's `run()`) and `canopy ingest` (B4, with B2's spans).
+- Roadmap item B3. Callers: `harbour-sim` (B14's own command, in `sim/`) and `canopy ingest` (B4, with B2's spans).
 - The span model: `pipeline/canopy/spans.py`. The `Business` that travels with the spans: [B14](B14-simulator.md), "How data gets from the simulator to Canopy".
 - Schema: `businesses`, `agents`, `parties` and `events`, plus the chain trigger, in [20261205000001_event_log.sql](../../supabase/migrations/20261205000001_event_log.sql), with the canonical hash in [20261205000003_canonical_hash_reviews_heads.sql](../../supabase/migrations/20261205000003_canonical_hash_reviews_heads.sql). The database sets `seq`, `recorded_at`, `prev_hash` and `hash`, and refuses updates and deletes.
 - What B5 needs in `payload`: [B5](B5-ontology-rules.md), "Constraints this puts on other specs".
@@ -61,7 +61,7 @@ def ingest(business: Business, spans: Iterable[Span], client=None,
 
 - New migration `20261205000005_ingest_events.sql`: the function `ingest_events(p_business_id text, p_events jsonb) returns table (inserted int, late int)`, declared `security invoker` with `set search_path = public`. Revoke execute explicitly from `public, anon, authenticated` (Supabase default privileges grant execute to `anon` and `authenticated` separately from `public`), and grant execute only to `service_role`.
 - Tables: writes `businesses`, `agents` and `parties` (upsert), and `events` (insert only, through `ingest_events`). Reads nothing else.
-- No CLI here. `canopy sim` and `canopy ingest` are B4.
+- No CLI here. `canopy ingest` is B4; `harbour-sim` is B14's.
 
 ### Span to event row
 
@@ -127,7 +127,7 @@ Edge cases:
 | How rows are inserted | Through `ingest_events`, a SQL function, not a PostgREST bulk insert | A bulk insert does not promise to process rows in array order, and `seq` follows insertion order. The function loops in order, holds the chain lock for the batch, and can only write the allowed columns |
 | How the business row is created | Upserted from the `Business` the source passes, with its agents and parties, before any event | Events reference them by foreign key. The source is the only one that knows the cast |
 | Spans older than the log | Appended, counted as `late`, never refused | The chain records arrival order; the event keeps its own `ts`. Losing data is worse than an out-of-order `seq` |
-| The signature `ingest(business_id, spans) -> int` | `ingest(business: Business, spans) -> IngestResult` | Agents and parties travel with the spans (B14). The counts beyond `inserted` are what `canopy sim` and the tests report |
+| The signature `ingest(business_id, spans) -> int` | `ingest(business: Business, spans) -> IngestResult` | Agents and parties travel with the spans (B14). The counts beyond `inserted` are what `harbour-sim` and the tests report |
 | Where `Business` lives | `canopy.spans`, beside `Span` | Sources may import only `canopy.spans` (B14, rule 2) |
 | Validation | All of it before any write; every problem reported | A half-loaded run cannot be removed from an append-only log |
 | Span attributes Canopy does not map | Kept under `payload.attributes` | The record should hold what the source said. `canopy.is_commitment` lands there too and is not read (B5) |
@@ -175,7 +175,7 @@ Constraints this puts on sources (B2, B14):
 - A null or blank `otel_trace_id` or `otel_span_id` raises `23502`.
 - `anon` and `authenticated` cannot execute `ingest_events`; `service_role` can.
 
-Manual: after B4, `canopy sim`, then `canopy verify --business harbour-sim`, then `canopy sim` again reports 0 inserted.
+Manual: `cd sim && uv run harbour-sim`, then `canopy verify --business harbour-sim`, then `harbour-sim` again reports 0 inserted.
 
 ## Out of scope
 - The CLI commands and the spans file format: B4. A JSONL file whose first line is the `Business` is the obvious choice.
