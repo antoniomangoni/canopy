@@ -1,44 +1,82 @@
-// Flags inbox (design system 12.3), simplified: tabs Open · Fine · All over the card list.
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Lineage } from '../components/Lineage'
+import { review, type FlagRow } from '../data'
+import { asTitle, fmtWhen, Glyph, RULES } from '../design'
+import { dayKey } from '../lineage'
+import type { Record } from '../record'
 
-import { useState } from 'react'
-import { getFlags, review, type FlagRow } from '../data'
-import { FlagCard } from '../components/Flags'
-import { Glyph } from '../design'
-import { useData } from '../useData'
-import { OWNER } from '../owner'
-import { CantReach } from './Home'
+const REVIEWER = (import.meta.env.VITE_REVIEWER as string | undefined) ?? 'dana'
 
-const TABS = ['Open', 'Fine', 'All'] as const
+export function Flags({ record, reload }: { record: Record; reload: () => void }) {
+  const [params] = useSearchParams()
+  const focus = params.get('flag')
+  const open = record.flags.filter((f) => f.status === 'open')
+  const done = record.flags.filter((f) => f.status !== 'open')
 
-export function Flags() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Open')
-  const { data, error, reload } = useData(getFlags)
-  if (error) return <CantReach onRetry={reload} />
-  if (!data) return <p className="muted">Loading flags…</p>
+  return (
+    <>
+      <div className="page-head"><h1>Flags</h1></div>
+      <p className={open.length ? 'verdict verdict-bad' : 'verdict'}>
+        {open.length ? `${open.length} ${open.length === 1 ? 'rule' : 'rules'} broken, waiting for you` : 'Nothing needs you'}
+      </p>
+      <div className="stack">
+        {open.map((f) => <FlagCard key={f.flag_id} flag={f} record={record} reload={reload} focus={f.flag_id === focus} />)}
+      </div>
+      {done.length > 0 && (
+        <>
+          <p className="overline section">Looked at</p>
+          <div className="stack">
+            {done.map((f) => <FlagCard key={f.flag_id} flag={f} record={record} reload={reload} focus={f.flag_id === focus} />)}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
 
-  const shown = data.filter((f) =>
-    tab === 'All' ? true : tab === 'Open' ? f.status === 'open' : f.status !== 'open')
+function FlagCard({ flag, record, reload, focus }: { flag: FlagRow; record: Record; reload: () => void; focus: boolean }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => { if (focus) ref.current?.scrollIntoView({ block: 'center' }) }, [focus])
+  const rule = RULES[flag.rule]
+  const chain = record.chains.find((c) => c.flags.some((f) => f.flag_id === flag.flag_id))
+  const isOpen = flag.status === 'open'
 
-  const fine = async (flag: FlagRow) => {
-    await review({ targetKind: 'flag', targetId: flag.flag_id, decision: 'reviewed', reviewer: OWNER })
-    reload()
+  const tick = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await review({ targetKind: 'flag', targetId: flag.flag_id, decision: 'reviewed', reviewer: REVIEWER })
+      reload()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
-    <div style={{ maxWidth: 720 }}>
-      <h1 className="h1" style={{ marginBottom: 'var(--space-6)' }}>Flags</h1>
-      <div className="nav" role="tablist" style={{ marginBottom: 'var(--space-6)', borderBottom: '1px solid var(--line)' }}>
-        {TABS.map((t) => (
-          <a key={t} role="tab" href="#" aria-selected={tab === t} className={tab === t ? 'active' : undefined}
-            style={{ padding: 'var(--space-2) 0' }}
-            onClick={(e) => { e.preventDefault(); setTab(t) }}>{t}</a>
-        ))}
+    <section ref={ref} className={[isOpen ? 'card card-flag' : 'card card-done', focus && 'card-focus'].filter(Boolean).join(' ')}>
+      <div className="card-head">
+        <span className="chips">
+          <span className={isOpen ? 'chip chip-flag' : 'chip'}><Glyph name={rule.glyph} size={18} />{rule.label}</span>
+          <span className="mono muted">{flag.rule}</span>
+        </span>
+        <span className="caption">
+          {fmtWhen(flag.last_ts)} · {flag.agent_names.join(', ')} · <Link className="link" to={`/?day=${dayKey(flag.last_ts)}`}>see the day</Link>
+        </span>
       </div>
-      {shown.length === 0 ? (
-        <div className="empty"><Glyph name="verdicts/clear" size={24} /><span>No flags in {tab}.</span></div>
-      ) : (
-        <div className="stack">{shown.map((f) => <FlagCard key={f.flag_id} flag={f} onFine={fine} />)}</div>
-      )}
-    </div>
+      <p className="flag-title">{asTitle(flag.summary)}</p>
+      <p className="muted">{rule.why}</p>
+      {isOpen && chain && <Lineage chain={chain} links={record.links} />}
+      <div className="card-foot">
+        {isOpen
+          ? <button type="button" className="btn" disabled={busy} onClick={tick}><Glyph name="icons/tick" size={18} />This was fine</button>
+          : <span className="caption">Fine · {flag.last_review?.reviewer} {flag.last_review && fmtWhen(flag.last_review.created_at)}</span>}
+        {error && <p className="error">Couldn't save: {error}</p>}
+      </div>
+    </section>
   )
 }
