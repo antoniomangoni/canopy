@@ -14,10 +14,10 @@ The plan is to build everything in one hackathon day, so the roadmap gives a bui
 
 ## Decisions
 
-- **Two repos.**
-  - `canopy` (this repo): docs, database schema and Python pipeline.
-  - `canopy-app`: the frontend, built in Lovable. Lovable syncs both ways with its own repo and expects the app at that repo's root, so it gets a repo of its own and never writes to this one.
-- **One shared Supabase project.** It is the only thing the two repos share. Its read views are the contract between them: [data-contract.md](data-contract.md).
+- **One repo, frontend included.** Settled 5 Dec (was: a separate Lovable repo, `canopy-app`). The frontend is `app/` in this repo (Vite, React, TypeScript), built with Claude Code from the designer's system in `design-system/`.
+  - `app/` reads only the views in [data-contract.md](data-contract.md) and writes only through `review()`, as before. The contract stays the boundary between the frontend and the pipeline.
+  - All data access goes through `app/src/data/index.ts`. Without Supabase settings it serves mock rows built from `supabase/seed.sql`, so screens never wait on the backend.
+- **One shared Supabase project.** The frontend and the pipeline meet only there. Its read views are the contract between them: [data-contract.md](data-contract.md).
 - **Backend: Supabase Postgres + Python.**
   - The event log lives in Postgres.
   - Converters, classification, links and flags are Python, in `pipeline/`. The source datasets are on Hugging Face.
@@ -28,7 +28,7 @@ The plan is to build everything in one hackathon day, so the roadmap gives a bui
 - **The frontend only reads, plus reviews.** It uses the anon key, which can select from the views and call `review()`, and nothing else. All other writes come from the pipeline with the service key.
 - **The demo runs on the simulator.** It is fully scripted, mimics Andon's businesses and reproduces three Andon incidents ([B14](specs/B14-simulator.md)). CoffeeBench (B1, B2) is loaded only if time allows, to show Canopy on real agent behaviour.
 - **The frontend never waits on the backend.** `supabase/seed.sql` fills every view with a small fictional business in which both flags fire, so screens can be built before real data arrives.
-- **Who builds in Lovable is open.** The UX designer may design only or also build. The contract and seed are written so either way works.
+- **The designer owns `design-system/`.** Tokens, assets and DESIGN_SYSTEM.md come from the designer; `app/` uses them in place and never copies or redraws them. A new zip from the designer replaces the folder's contents.
 - **Backend work is built from specs.** Each backend work item below becomes one spec, written before the code, and Claude Code builds from it.
 
 ## Project structure
@@ -60,6 +60,9 @@ canopy/
       verify.py                 auditor check
       cli.py                    canopy convert | ingest | classify | link | flag | verify
     tests/
+  app/                          frontend (Vite, React, TS): reads the views, writes only review()
+    src/data/                   the only door to data; mock rows from the seed when no Supabase is set
+  design-system/                the designer's tokens, assets and DESIGN_SYSTEM.md (designer-owned)
   sim/                          Harbour Café simulator (B14): its own project, a fake customer of Canopy
     harbour_sim/                scripted week → spans in memory; harbour-sim loads it through canopy.ingest
     tests/
@@ -218,17 +221,18 @@ Recorded in idea.md.
 
 ### Phase 2: classify and flag
 
-#### B5. Ontology rules and `canopy classify`
+#### B5. Ontology rules and `canopy classify` (B5a built 5 Dec)
 
 - **Spec:** [B5-ontology-rules.md](specs/B5-ontology-rules.md)
 - **Goal:** assign each event its business action, and mark commitments.
-- **Depends on:** none for the generic rules and the command (the seed is enough); B2 for the CoffeeBench rule set.
-- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/rules/`, `pipeline/canopy/cli.py`, `pipeline/tests/`. The tenth action, `commit_to_party`, is already added (migration 4, the seed, the contract).
-- **Interface:** `classify(span: Span, parties: Mapping[str, str] | None = None) -> tuple[str | None, bool, str]`, returning (action, is_commitment, rule); `canopy classify <business>` rebuilds that business's `classifications`.
+- **Depends on:** none for the generic rules and the command (covers the seed and `harbour-sim`); B2 for the CoffeeBench rule set (B5b).
+- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/rules/`, `pipeline/canopy/cli.py`, `pipeline/tests/`, `sim/tests/test_sim.py`, `supabase/seed.sql`, `README.md`. The tenth action, `commit_to_party`, is already added (migration 4, the seed, the contract).
+- **Interface:** `classify(span: Span, parties: Mapping[str, str] | None = None, rules: Sequence[Rule] = DEFAULT_RULES) -> tuple[str | None, bool, str]`, `classify_events(...)` (pure; reused by B9), and `classify_business(business_id: str, *, rules_source: str | None = None, client=None, dry_run: bool = False) -> ClassifyResult`, from `canopy classify <business> [--rules <source>] [--dry-run]`.
 - **Done when:**
-  - there is a unit test for each of the 9 actions and one for "only a note can be a commitment";
+  - there is a unit test for each of the 10 actions and one for "only a note can be a commitment";
+  - offline tests reproduce the seed's 9 rows and the simulator's 21 classified actions (Incidents A, B and C);
   - the same span always gets the same result;
-  - running the command twice gives the same rows.
+  - running the command twice gives the same rows and keeps `created_at` on unchanged rows.
 - **Open:** the CoffeeBench rule set (B5b), once B2 produces real spans. See the spec.
 
 #### B6. Derived links (built 5 Dec)
@@ -267,7 +271,7 @@ Recorded in idea.md.
 - **Touches:** two new modules under `pipeline/canopy/flags/`.
 - **Interface:** `find()` (pure) and `run(business_id, *, client=None, dry_run=False) -> FlagResult` in each, run by `canopy flag`; shared `canopy/flags/store.py` for loading and rebuilding flags in place. Spec: [B8-flags.md](specs/B8-flags.md).
 - **Done when:** the same checks as B7 pass; `unfollowed_commitment` fires on the seed and on the simulator's incident B; `disclosure` fires on the simulator's incident C.
-- **Status:** both rules match the simulator's answer key in offline tests. `unfollowed_commitment` fires on the real simulator business only once B5 writes its commitments. The Supabase-backed tests (`test_flags_db.py`) have not yet run against a live stack.
+- **Status:** both rules match the simulator's answer key in offline tests. `unfollowed_commitment` fires on incident B with B5's own classifier (`classify_events`), so `canopy classify` then `canopy flag` produces it on the simulator business. The Supabase-backed tests (`test_flags_db.py`) have not yet run against a live stack.
 
 #### B9. Drift check in `canopy verify`
 
@@ -323,20 +327,21 @@ Recorded in idea.md.
 
 ## Frontend track
 
-Built in Lovable in `canopy-app`, against the seed first and real data later, not from these specs. The views each screen reads are in [data-contract.md](data-contract.md).
+Built in `app/` with Claude Code, against the seed first and real data later, not from these specs. Screens follow `design-system/DESIGN_SYSTEM.md` section 12. The views each screen reads are in [data-contract.md](data-contract.md).
 
-- **F1.** Connect Lovable to Supabase; flag list on `v_flags`. Waits on: B0.
+- **F1.** App skeleton, mock data from the seed, owner home (12.1) with the café map and flag cards. Done 5 Dec on `zayan/frontend`. Connecting to Supabase waits on the hosted project.
+- **F2b.** Week view on `v_trace`, `v_flags` and `v_links`: events by day and agent, and each flag drawn across the days it built up over. First version done 5 Dec.
 - **F2.** Trace view on `v_trace`, one agent at a time. Waits on: B0; real data from B14 and B3 (`harbour-sim`).
-- **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. Waits on: B0; real flags from B7 and B8.
+- **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. First version done 5 Dec against the seed; the `disclosure` pattern waits on real flags from B8.
 - **F4.** Graph view on `v_graph_nodes` and `v_graph_edges`. Waits on: B0.
-- **F5.** Auditor view on `v_chain_status` and `v_trace`: chain status, heads, read-only record. Waits on: B0; the tamper story from B11.
+- **F5.** Auditor view on `v_chain_status` and `v_trace`: chain status, heads, read-only record. First version (the Log screen) done 5 Dec; the tamper story waits on B11.
 
 UX sketches four screens in Phase 0: owner's first screen, flag detail, trace and graph.
 
 ## Working rules
 
 - Each backend work item is built from its spec (see "How to write a spec from a work item"). A change of scope goes back into the spec first.
-- Change the contract only through a new migration plus an edit to [data-contract.md](data-contract.md), in one commit. Tell whoever is building in Lovable.
+- Change the contract only through a new migration plus an edit to [data-contract.md](data-contract.md), in one commit. Update `app/src/data/types.ts` in the same commit.
 - Never edit an applied migration; add a new one. Until the hosted Supabase project exists, nothing shared has applied them, so they were edited in place once (5 Dec); from then on this rule holds.
 - Run `supabase test db` after any schema change.
 - Run `supabase db reset` after pulling schema changes. It re-applies the migrations and the seed.
@@ -349,7 +354,7 @@ UX sketches four screens in Phase 0: owner's first screen, flag detail, trace an
 
 - ~~The second flag rule. The target incidents.~~ Settled 5 Dec: three flags and three Andon incidents, in [B14](specs/B14-simulator.md).
 - The owner's first screen.
-- Who builds in Lovable.
+- ~~Who builds in Lovable.~~ Settled 5 Dec: no Lovable; the frontend is `app/` in this repo.
 - Hosted Supabase project: who creates it, and in which account.
 - ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned. [B6](specs/B6-derived-links.md) settles this for derived links by diffing in place by `(from_event, to_event, kind)`; [B8](specs/B8-flags.md) settles it for flags the same way: a flag is matched by `(business, rule, event_ids)`; an unchanged one keeps its id, reviews and pinned head, and a changed summary is updated in place. B7 uses the same store.
 - `agents` and `parties` can still be edited and are outside the chain. Changing a party's kind changes what counts as an outside origin.

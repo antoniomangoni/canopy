@@ -8,12 +8,14 @@ Traceability for agent-run businesses. Canopy records everything the agents runn
 - What the frontend reads: [docs/data-contract.md](docs/data-contract.md)
 - The demo business and the Andon incidents it reproduces: [docs/specs/B14-simulator.md](docs/specs/B14-simulator.md)
 
-This repo holds the database schema and the Python pipeline. The frontend is a separate Lovable project (`canopy-app`) that reads the Supabase views described in the data contract.
+This repo holds the database schema, the Python pipeline and the frontend (`app/`), which reads only the Supabase views described in the data contract.
 
 ## Layout
 
 - `supabase/`: migrations (event log, hash chain, read views) and seed data
 - `pipeline/`: Python package `canopy` (converters, ingest, classification, links, flags)
+- `app/`: the frontend (Vite, React, TypeScript). See [app/README.md](app/README.md)
+- `design-system/`: the designer's tokens, SVG assets and DESIGN_SYSTEM.md
 - `sim/`: Harbour Café, the scripted demo business (package `harbour_sim`). Not part of Canopy: it uses the `canopy` package the way a real customer's harness would
 - `data/`: raw dataset downloads, gitignored
 - `docs/`: design and research notes
@@ -51,10 +53,12 @@ uv run --env-file ../.env canopy ingest spans.jsonl     # load it; running it ag
 uv run --env-file ../.env canopy convert coffeebench <run_dir> -o spans.jsonl --ingest   # a converter, to a file and/or the log
 ```
 
-Derive `acts_on` links from shared identifiers (`order_id`, `invoice_id`, `deal_id`, `ref`, `tool_call_id`). Running it again keeps unchanged links, their reviews and pinned heads:
+Classify events into ontology actions and commitments, and derive `acts_on` links from shared identifiers (`order_id`, `invoice_id`, `deal_id`, `ref`, `tool_call_id`). Running either again keeps unchanged rows:
 
 ```sh
-uv run --env-file ../.env canopy link harbour-sim --dry-run   # what would change; reads only
+uv run --env-file ../.env canopy classify harbour-sim --dry-run
+uv run --env-file ../.env canopy classify harbour-sim
+uv run --env-file ../.env canopy link harbour-sim --dry-run
 uv run --env-file ../.env canopy link harbour-sim
 ```
 
@@ -65,7 +69,7 @@ uv run --env-file ../.env canopy flag harbour-sim --dry-run                 # ev
 uv run --env-file ../.env canopy flag harbour-sim --rule disclosure        # one rule (repeatable)
 ```
 
-`canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `classify` is listed but not built yet; `canopy link --judge` waits on Phase 3.
+`canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `canopy link --judge` waits on Phase 3.
 
 Test the database's guarantees (append-only, hash chain, read-only frontend role):
 

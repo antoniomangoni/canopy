@@ -18,6 +18,7 @@ from canopy import cli
 from canopy import spans as S
 from canopy.ingest import IngestResult
 from canopy.links import LinkResult
+from canopy.ontology import ClassifyResult
 from canopy.spans import Agent, Business, Party, Span, SpansFileError, read_spans, write_spans
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=timezone(timedelta(hours=1)))
@@ -503,14 +504,87 @@ def test_flag_unknown_rule_and_errors_exit_1(flag_rules):
     assert "Traceback" not in result.output
 
 
-# Placeholders ---------------------------------------------------------------------
+# canopy classify ------------------------------------------------------------------
 
-@pytest.mark.parametrize("args", [["classify"], ["classify", "harbour"],
-                                  ["classify", "--since", "2026-11-01", "harbour"]])
-def test_placeholders_say_not_implemented(args):
-    result = runner.invoke(cli.app, args)
+@pytest.fixture
+def classify_calls(monkeypatch):
+    seen: dict = {"calls": [], "raise": None, "result": ClassifyResult(
+        events_read=20, classified=9, written=2, kept=7, removed=1,
+        by_action={"pay": 1, "contact_human": 8},
+        by_rule={"generic.pay": 1, "generic.contact_human": 8},
+    )}
+
+    def fake_classify(business_id, *, rules_source=None, client=None, dry_run=False):
+        seen["calls"].append((business_id, rules_source, dry_run))
+        if seen["raise"]:
+            raise seen["raise"]
+        return seen["result"]
+
+    monkeypatch.setattr("canopy.ontology.classify_business", fake_classify)
+    return seen
+
+
+def test_classify_reconciles_and_prints_counts(classify_calls):
+    result = runner.invoke(cli.app, ["classify", "harbour"])
+    assert result.exit_code == 0, result.output
+    assert classify_calls["calls"] == [("harbour", None, False)]
+    assert result.stdout.splitlines() == [
+        "harbour: 20 events, 9 classified (written 2, kept 7, removed 1)",
+        "  actions: pay=1, contact_human=8",
+        "  rules: generic.pay=1, generic.contact_human=8",
+    ]
+
+
+def test_classify_dry_run_and_rules_option(classify_calls):
+    result = runner.invoke(cli.app, ["classify", "harbour", "--rules", "coffeebench", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert classify_calls["calls"] == [("harbour", "coffeebench", True)]
+    assert result.stdout.splitlines()[0] == (
+        "harbour: 20 events, 9 classified "
+        "(would write 2, keep 7, remove 1; dry run, nothing written)"
+    )
+
+
+def test_classify_omits_breakdown_lines_when_zero_classified(classify_calls):
+    classify_calls["result"] = ClassifyResult(0, 0, 0, 0, 0, {}, {})
+    result = runner.invoke(cli.app, ["classify", "empty"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "empty: 0 events, 0 classified (written 0, kept 0, removed 0)\n"
+
+
+@pytest.mark.parametrize("error", [
+    LookupError("unknown business 'nope'"),
+    LookupError("unknown rule set 'nope'"),
+    ValueError("business id must be a non-empty string"),
+    RuntimeError("set SUPABASE_URL and SUPABASE_SERVICE_KEY"),
+])
+def test_classify_errors_exit_1_without_a_traceback(classify_calls, error):
+    classify_calls["raise"] = error
+    result = runner.invoke(cli.app, ["classify", "nope"])
     assert result.exit_code == 1
-    assert f"canopy {args[0]}: not implemented yet" in result.stderr
+    assert result.stderr == f"{error}\n" and result.stdout == ""
+    assert "Traceback" not in result.output
+
+
+def test_classify_without_env_vars_fails_cleanly(no_env):
+    result = runner.invoke(cli.app, ["classify", "harbour"])
+    assert result.exit_code == 1
+    assert "SUPABASE" in result.stderr
+
+
+def test_classify_write_rejects_anon_key_without_service_key(no_env, monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "http://127.0.0.1:54321")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon-only")
+    result = runner.invoke(cli.app, ["classify", "harbour"])
+    assert result.exit_code == 1
+    assert "SUPABASE_SERVICE_KEY" in result.stderr
+    assert "Traceback" not in result.output
+
+
+@pytest.mark.parametrize("args", [["classify"], ["classify", "harbour", "--nope"]])
+def test_classify_usage_errors_exit_2(classify_calls, args):
+    assert runner.invoke(cli.app, args).exit_code == 2
+    assert classify_calls["calls"] == []
 
 
 def test_bare_canopy_prints_help():

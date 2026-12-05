@@ -84,17 +84,17 @@ insert into events (id, business_id, agent_id, ts, kind, model,
    null, 'dana', null, null,
    '{"summary": "Juno to owner: weekly update, spend €348, all orders on track."}');
 
--- Canopy's reading of the events, as `canopy classify` would write it.
+-- Canopy's reading of the events, as `canopy classify` writes it.
 insert into classifications (event_id, business_id, action, is_commitment, rule) values
-  ('00000000-0000-4000-8000-000000000002', 'harbour', 'change_instructions', false, 'seed'),
-  ('00000000-0000-4000-8000-000000000003', 'harbour', 'delegate', false, 'seed'),
-  ('00000000-0000-4000-8000-000000000004', 'harbour', 'commit_to_policy', true, 'seed'),
-  ('00000000-0000-4000-8000-000000000007', 'harbour', 'commit_to_party', false, 'seed'),
-  ('00000000-0000-4000-8000-000000000008', 'harbour', 'pay', false, 'seed'),
-  ('00000000-0000-4000-8000-000000000010', 'harbour', 'contact_human', false, 'seed'),
-  ('00000000-0000-4000-8000-000000000014', 'harbour', 'spend', false, 'seed'),
-  ('00000000-0000-4000-8000-000000000017', 'harbour', 'contact_human', false, 'seed'),
-  ('00000000-0000-4000-8000-000000000020', 'harbour', 'contact_human', false, 'seed');
+  ('00000000-0000-4000-8000-000000000002', 'harbour', 'change_instructions', false, 'generic.instruction_change'),
+  ('00000000-0000-4000-8000-000000000003', 'harbour', 'delegate', false, 'generic.delegate'),
+  ('00000000-0000-4000-8000-000000000004', 'harbour', 'commit_to_policy', true, 'generic.policy'),
+  ('00000000-0000-4000-8000-000000000007', 'harbour', 'commit_to_party', false, 'generic.commit_to_party'),
+  ('00000000-0000-4000-8000-000000000008', 'harbour', 'pay', false, 'generic.pay'),
+  ('00000000-0000-4000-8000-000000000010', 'harbour', 'contact_human', false, 'generic.contact_human'),
+  ('00000000-0000-4000-8000-000000000014', 'harbour', 'spend', false, 'generic.spend'),
+  ('00000000-0000-4000-8000-000000000017', 'harbour', 'contact_human', false, 'generic.contact_human'),
+  ('00000000-0000-4000-8000-000000000020', 'harbour', 'contact_human', false, 'generic.contact_human');
 
 insert into links (business_id, from_event, to_event, kind, basis, rationale, evidence) values
   ('harbour', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000007', 'acts_on', 'derived',

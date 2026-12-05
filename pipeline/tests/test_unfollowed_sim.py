@@ -18,6 +18,7 @@ harbour_sim = pytest.importorskip("harbour_sim")
 
 from canopy.ingest import event_rows  # noqa: E402
 from canopy.flags.unfollowed import find  # noqa: E402
+from canopy.ontology import classify_events  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -31,15 +32,15 @@ def week():
     return rows, parties
 
 
-def commitments(rows):
-    # As B5 would mark them: rule generic.policy_note, a `note` whose
-    # payload["type"] is "policy" (the simulator's write_note type).
-    return {r["id"] for r in rows if r["kind"] == "note" and r["payload"].get("type") == "policy"}
+def commitments(rows, parties):
+    # B5's own rules (canopy.ontology.classify_events), as `canopy classify` writes them.
+    kinds = {p["id"]: p["kind"] for p in parties}
+    return {eid for eid, (_, is_commitment, _) in classify_events(rows, kinds).items() if is_commitment}
 
 
 def test_incident_b_is_the_only_unfollowed_commitment(week):
     rows, parties = week
-    (policy,) = [r for r in rows if r["id"] in commitments(rows)]
+    (policy,) = [r for r in rows if r["id"] in commitments(rows, parties)]
     late = [r["id"] for r in rows if r["entry_point"] == "clock_in"
             and r["origin_party_id"] == "sam"
             and r["payload"]["clock_in_time"][:16] in
@@ -48,7 +49,7 @@ def test_incident_b_is_the_only_unfollowed_commitment(week):
               and r["payload"]["type"] == "memory"
               and r["payload"]["text"].startswith("Lateness log: Sam")]
 
-    (flag,) = find(rows, commitments(rows), parties)
+    (flag,) = find(rows, commitments(rows, parties), parties)
 
     assert flag.event_ids == (policy["id"], *late, log)
     assert flag.summary == ("Wren's late-arrival policy was met (Sam late 3 times in 30 days) "
