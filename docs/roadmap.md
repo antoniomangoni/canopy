@@ -200,11 +200,11 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
 #### B4. CLI: convert and ingest
 
 - **Spec:** [B4-cli.md](specs/B4-cli.md)
-- **Goal:** run B2, if built, through B3 from the command line. The simulator loads itself with `harbour-sim` (B14), which calls B3 directly.
-- **Depends on:** B14, B3; B2 for `convert`.
-- **Touches:** `pipeline/canopy/cli.py`, `pipeline/canopy/spans.py` (`read_spans`, `write_spans`, `SpansFileError`), `pipeline/pyproject.toml` (`typer`), `pipeline/tests/`, `README.md`.
+- **Goal:** run B2, if built, through B3 from the command line, and migrate `canopy` to Typer ahead of Phase 2. The simulator loads itself with `harbour-sim` (B14), which calls B3 directly.
+- **Depends on:** B3; B2 or B13 for real converters.
+- **Touches:** `pipeline/canopy/cli.py`, `pipeline/canopy/spans.py` (`read_spans`, `write_spans`, `SpansFileError`), `pipeline/pyproject.toml` (`typer`), `sim/uv.lock` (refreshed when `typer` is added), `pipeline/tests/`, `README.md`.
 - **Interface:** Typer CLI: `canopy convert <source> <run_dir> [-o spans.jsonl] [--ingest]`, `canopy ingest <spans.jsonl>` (the JSONL file carries the `Business` on line 1), plus the migrated `canopy verify`.
-- **Done when:** `harbour-sim` loads the week and the app shows it. This is the Phase 1 exit.
+- **Done when:** `canopy ingest` loads a spans JSONL file (idempotently) and `canopy verify` passes, `canopy convert` wires the converter contract (`-o` and `--ingest`), and `canopy --help` lists all six commands via Typer. (The Phase 1 simulator-to-app exit is already met by B14 + B3 via `harbour-sim`.)
 - **Open:** settled in the spec: `--ingest` runs `convert` and `ingest` in one step.
 
 ### Checkpoint (settled 5 Dec)
@@ -326,7 +326,7 @@ Recorded in idea.md.
 Built in Lovable in `canopy-app`, against the seed first and real data later, not from these specs. The views each screen reads are in [data-contract.md](data-contract.md).
 
 - **F1.** Connect Lovable to Supabase; flag list on `v_flags`. Waits on: B0.
-- **F2.** Trace view on `v_trace`, one agent at a time. Waits on: B0; real data from B4.
+- **F2.** Trace view on `v_trace`, one agent at a time. Waits on: B0; real data from B14 and B3 (`harbour-sim`).
 - **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. Waits on: B0; real flags from B7 and B8.
 - **F4.** Graph view on `v_graph_nodes` and `v_graph_edges`. Waits on: B0.
 - **F5.** Auditor view on `v_chain_status` and `v_trace`: chain status, heads, read-only record. Waits on: B0; the tamper story from B11.
