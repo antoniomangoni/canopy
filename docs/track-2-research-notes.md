@@ -89,6 +89,7 @@ The companion file points here for these lists. The brief's shared resource list
 
 - [Gradual Disempowerment](https://gradual-disempowerment.ai) (Kulveit et al.): how humans could lose influence as AI takes on responsibilities. This is the closest research framing to the brief's "society is built around human-run organisations" point.
 - [Council of Europe Framework Convention on AI](https://www.coe.int/en/web/artificial-intelligence/the-framework-convention-on-artificial-intelligence).
+- [EU AI Act (Regulation (EU) 2024/1689)](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) and the [Digital Omnibus on AI (Regulation (EU) 2026/1744)](https://eur-lex.europa.eu/eli/reg/2026/1744/oj). How Canopy maps to them: [eu-ai-act.md](eu-ai-act.md).
 - [EU Product Liability Directive 2024/2853](https://eur-lex.europa.eu/eli/dir/2024/2853/oj), which brings software and AI into scope (listed under Track 3).
 - [METR Common Elements of Frontier AI Safety Policies](https://metr.org/common-elements), [FLI AI Safety Index](https://futureoflife.org/index).
 - [AlgorithmWatch](https://algorithmwatch.org/en/).

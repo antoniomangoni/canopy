@@ -118,3 +118,4 @@ Settled 5 Dec. Details are in [B14-simulator.md](specs/B14-simulator.md).
 - [Prior art](track-2-prior-art.md)
 - [Roadmap](roadmap.md): how it is built, and in what order
 - [Simulator spec](specs/B14-simulator.md): the demo business and the Andon incidents it reproduces
+- [EU AI Act](eu-ai-act.md): how the record, flags and reviews map to Regulation (EU) 2024/1689
