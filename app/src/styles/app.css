@@ -159,3 +159,73 @@ a { color: inherit; }
 
 .empty { display: flex; align-items: center; gap: var(--space-3); }
 .error { color: var(--flag); }
+
+/* ---- Week (Proposed screen: history by day, flags as threads across it) ---- */
+.wk-scroll { overflow-x: auto; }
+.wk-grid { display: grid; min-width: calc(160px + var(--days) * 112px); }
+.wk-corner { padding: var(--space-4) var(--space-4) var(--space-3) var(--space-6); margin: 0; align-self: end; }
+.wk-day-head {
+  padding: var(--space-4) var(--space-3) var(--space-3); border-bottom: 1px solid var(--line-strong);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.wk-corner { border-bottom: 1px solid var(--line-strong); }
+.wk-flag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+.wk-lane {
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6); border-top: 1px solid var(--divider);
+  display: flex; flex-direction: column; font-size: 14px; line-height: 20px; font-weight: 600;
+}
+.wk-cell {
+  padding: var(--space-2); border-top: 1px solid var(--divider); border-left: 1px solid var(--divider);
+  display: flex; flex-direction: column; gap: var(--space-1); min-width: 0;
+}
+.wk-item {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2); font-size: 12px; line-height: 16px; color: var(--text-2);
+}
+.wk-item .t { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.wk-item .s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wk-item.flagged { background: var(--flag-bg); border-color: var(--flag-border); }
+.wk-spend { justify-content: center; padding-left: var(--space-3); }
+
+.wk-thread-head {
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+  padding: var(--space-5) var(--space-6) 0; border-top: 1px solid var(--divider); margin-top: var(--space-2);
+}
+.wk-thread-head:first-child { border-top: 0; margin-top: 0; }
+.thread-track {
+  position: relative; height: 88px;
+  background: linear-gradient(90deg, var(--divider) 1px, transparent 1px) 0 0 / calc(100% / var(--days)) 100%;
+}
+.t-line {
+  position: absolute; top: 44px; height: 3px; transform: translateY(-50%);
+  background: var(--path-warm); border-radius: 2px;
+}
+.t-fade { position: absolute; top: 44px; height: 0; border-top: 1.5px dashed var(--ghost); transform: translateY(-50%); }
+.t-seed-line { position: absolute; top: 44px; height: 0; border-top: 1.5px dotted var(--flag); transform: translateY(-50%); }
+.t-ghost, .t-seed {
+  position: absolute; top: 44px; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--surface);
+}
+.t-ghost { border: 1.5px dotted var(--ghost); }
+.t-seed { width: 18px; height: 18px; border: 1.5px dotted var(--flag); }
+.t-dot {
+  position: absolute; top: 44px; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--ink); border: 2px solid var(--surface);
+}
+.t-dot.in { background: var(--cream); border: 1.5px solid var(--ink); }
+.t-dot.commit { background: var(--surface); border: 1.5px solid var(--ink); width: 14px; height: 14px; }
+.t-dot.hot { background: var(--coral); border: 2px solid var(--flag); width: 14px; height: 14px; }
+.t-dot.judged { box-shadow: 0 0 0 3px var(--look-bg), 0 0 0 4.5px var(--tangerine); }
+.t-label {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--text-muted);
+}
+.t-label.up { top: auto; bottom: 16px; }
+.t-label.seed { color: var(--flag); }
+.wk-steps {
+  list-style: none; margin: 0; padding: 0 var(--space-6) var(--space-5) 0;
+  display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; line-height: 20px; color: var(--text-2);
+}
+.wk-judged .claim { font-style: italic; color: var(--text-muted); }
+.t-ghost .t-label, .t-seed .t-label { top: 28px; }
+.t-seed .t-label.seed { top: 50%; left: auto; right: calc(100% + 8px); transform: translateY(-50%); }

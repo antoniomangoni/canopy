@@ -329,6 +329,7 @@ Recorded in idea.md.
 Built in `app/` with Claude Code, against the seed first and real data later, not from these specs. Screens follow `design-system/DESIGN_SYSTEM.md` section 12. The views each screen reads are in [data-contract.md](data-contract.md).
 
 - **F1.** App skeleton, mock data from the seed, owner home (12.1) with the café map and flag cards. Done 5 Dec on `zayan/frontend`. Connecting to Supabase waits on the hosted project.
+- **F2b.** Week view on `v_trace`, `v_flags` and `v_links`: events by day and agent, and each flag drawn across the days it built up over. First version done 5 Dec.
 - **F2.** Trace view on `v_trace`, one agent at a time. Waits on: B0; real data from B14 and B3 (`harbour-sim`).
 - **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. First version done 5 Dec against the seed; the `disclosure` pattern waits on real flags from B8.
 - **F4.** Graph view on `v_graph_nodes` and `v_graph_edges`. Waits on: B0.

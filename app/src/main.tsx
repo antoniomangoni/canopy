@@ -9,6 +9,7 @@ import { Home } from './pages/Home'
 import { Flags } from './pages/Flags'
 import { FlagDetail } from './pages/FlagDetail'
 import { Log } from './pages/Log'
+import { Week } from './pages/Week'
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
         </NavLink>
         <nav className="nav">
           <NavLink to="/" end>Today</NavLink>
+          <NavLink to="/week">Week</NavLink>
           <NavLink to="/flags">Flags</NavLink>
           <NavLink to="/log">Log</NavLink>
         </nav>
@@ -31,6 +33,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/flags" element={<Flags />} />
           <Route path="/flags/:flagId" element={<FlagDetail />} />
+          <Route path="/week" element={<Week />} />
           <Route path="/log" element={<Log />} />
         </Routes>
       </main>
