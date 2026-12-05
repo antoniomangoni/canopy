@@ -93,6 +93,15 @@ export SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_KEY=<SERVICE_ROLE_KE
 uv run canopy verify [--business harbour] [--head <hash>]
 ```
 
+Tamper demo: edit one recorded event behind the database's back, re-chain the log as a careful forger would, and see what catches each step. It runs only against a local stack (`$SUPABASE_DB_URL` if set and local, else `postgresql://postgres:postgres@127.0.0.1:54322/postgres`) and refuses anything else. Without `--yes` it prints the plan and writes nothing:
+
+```sh
+uv run canopy tamper harbour            # the plan: which event, the edit, the head an auditor would cite
+uv run canopy tamper harbour --yes      # edit, re-chain, report after each step [--seq N] [--db-url URL]
+uv run canopy verify --business harbour --head <the cited head it prints>   # the auditor's check: the head is gone
+supabase db reset                       # the log is append-only; this restores the seed
+```
+
 With those two variables set, `uv run pytest` also runs the tests that need the database.
 
 Studio, a web UI for browsing the tables, is at http://127.0.0.1:54323 while the stack runs.

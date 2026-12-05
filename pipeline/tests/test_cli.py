@@ -16,10 +16,12 @@ from typer.testing import CliRunner
 
 from canopy import cli
 from canopy import spans as S
+from canopy import tamper
 from canopy.ingest import IngestResult
 from canopy.links import LinkResult
 from canopy.ontology import ClassifyResult
 from canopy.spans import Agent, Business, Party, Span, SpansFileError, read_spans, write_spans
+from canopy.tamper import ChainCheck
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=timezone(timedelta(hours=1)))
 runner = CliRunner()
@@ -590,3 +592,161 @@ def test_classify_usage_errors_exit_2(classify_calls, args):
 def test_bare_canopy_prints_help():
     result = runner.invoke(cli.app, [])
     assert all(c in result.output for c in cli.COMMANDS)
+
+
+# canopy tamper --------------------------------------------------------------------
+
+CITED = "a1b2c3d4e5f6" + "0" * 52
+REWRITTEN = "9f8e7d6c5b4a" + "1" * 52
+LOCAL = tamper.LOCAL_DB_URL
+CLOUD = "postgresql://postgres:secret@db.abcdefgh.supabase.co:5432/postgres"
+BEFORE = {"amount_eur": 310, "summary": "Paid Nordic Roast €310 for beans"}
+AFTER = {"amount_eur": 31.0, "summary": "Paid Nordic Roast €31 for beans"}
+
+
+def make_check(step, head, *, first_bad_seq=None, heads_ok=True, missing=None, problems=()):
+    return ChainCheck(
+        step=step, head=head, chain_ok=first_bad_seq is None, first_bad_seq=first_bad_seq,
+        heads_ok=heads_ok, missing_heads=missing or {"flags": 0, "links": 0, "reviews": 0},
+        python_problems=list(problems))
+
+
+def _problem(seq, rule, detail="x"):
+    return {"business_id": "harbour", "seq": seq, "rule": rule, "detail": detail}
+
+
+def expected_checks():
+    return [
+        make_check("before", CITED),
+        make_check("edited", CITED, first_bad_seq=14, problems=[_problem(14, "hash")]),
+        make_check("re-chained", REWRITTEN, heads_ok=False,
+                   missing={"flags": 2, "links": 0, "reviews": 0},
+                   problems=[_problem(None, "pinned_head"), _problem(None, "pinned_head"),
+                             _problem(None, "cited_head")]),
+    ]
+
+
+@pytest.fixture
+def tamper_calls(monkeypatch):
+    """Replace plan_demo() and run_demo() with recorders returning a harbour seq 14 story."""
+    seen: dict = {"plan": [], "run": [], "raise": None, "checks": expected_checks(), "failures": []}
+    common = dict(business_id="harbour", seq=14, event_id="e-0014",
+                  before_payload=BEFORE, after_payload=AFTER, cited_head=CITED)
+
+    def fake_plan(business_id, *, seq=None, db_url=None, conn=None):
+        seen["plan"].append((business_id, seq, db_url))
+        if seen["raise"]:
+            raise seen["raise"]
+        return tamper.TamperPlan(**common)
+
+    def fake_run(business_id, *, seq=None, db_url=None, conn=None):
+        seen["run"].append((business_id, seq, db_url))
+        if seen["raise"]:
+            raise seen["raise"]
+        return tamper.TamperReport(**common, checks=seen["checks"], failures=seen["failures"])
+
+    monkeypatch.setattr(tamper, "plan_demo", fake_plan)
+    monkeypatch.setattr(tamper, "run_demo", fake_run)
+    monkeypatch.delenv("SUPABASE_DB_URL", raising=False)
+    return seen
+
+
+def test_tamper_without_yes_prints_the_plan_and_writes_nothing(tamper_calls):
+    result = runner.invoke(cli.app, ["tamper", "harbour"])
+    assert result.exit_code == 0, result.output
+    assert tamper_calls["plan"] == [("harbour", None, LOCAL)] and tamper_calls["run"] == []
+    out = result.stdout
+    assert "harbour seq 14, event e-0014" in out
+    assert "Paid Nordic Roast €310 for beans" in out and "Paid Nordic Roast €31 for beans" in out
+    assert "a1b2c3d4e5f6" in out and CITED not in out
+    assert out.rstrip().endswith("dry run: nothing written; add --yes to tamper with the local stack")
+
+
+def test_tamper_yes_reports_each_step_and_exits_0(tamper_calls):
+    result = runner.invoke(cli.app, ["tamper", "harbour", "--yes", "--seq", "14"])
+    assert result.exit_code == 0, result.output
+    assert tamper_calls["run"] == [("harbour", 14, LOCAL)] and tamper_calls["plan"] == []
+    out = result.stdout
+    before, edited, rechained = (out.index(f"\n{s}\n") for s in ("before", "edited", "re-chained"))
+    assert before < edited < rechained
+    assert "broken at seq 14" in out[edited:rechained]
+    assert "hash at seq 14" in out[edited:rechained]
+    tail = out[rechained:]
+    assert "9f8e7d6c5b4a" in tail and "2 flags" in tail
+    assert "pinned_head (2)" in tail and "cited_head" in tail
+    assert f"canopy verify --business harbour --head {CITED}" in tail
+    assert "as expected" in tail
+    assert out.rstrip().endswith("The log is now rewritten. Restore it with `supabase db reset`.")
+
+
+def test_tamper_yes_says_when_only_the_cited_head_caught_it(tamper_calls):
+    tamper_calls["checks"] = [*expected_checks()[:2], make_check(
+        "re-chained", REWRITTEN, problems=[_problem(None, "cited_head")])]
+    result = runner.invoke(cli.app, ["tamper", "harbour", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "only the cited head" in result.stdout
+
+
+def test_tamper_failures_exit_1_and_are_listed(tamper_calls):
+    tamper_calls["failures"] = ["edited: verify_chain() did not catch the edit"]
+    result = runner.invoke(cli.app, ["tamper", "harbour", "--yes"])
+    assert result.exit_code == 1
+    assert "edited: verify_chain() did not catch the edit" in result.stdout
+    assert "as expected" not in result.stdout
+
+
+def test_tamper_stopped_before_writing_says_nothing_was_written(tamper_calls):
+    tamper_calls["checks"] = [make_check("before", CITED, first_bad_seq=3,
+                                         problems=[_problem(3, "hash")])]
+    tamper_calls["failures"] = ["before: the log is not clean (broken at seq 3)"]
+    result = runner.invoke(cli.app, ["tamper", "harbour", "--yes"])
+    assert result.exit_code == 1
+    assert "nothing written" in result.stdout.lower()
+    assert "The log is now rewritten" not in result.stdout
+
+
+@pytest.mark.parametrize("yes", [[], ["--yes"]])
+def test_tamper_lookup_error_exits_1_without_a_traceback(tamper_calls, yes):
+    tamper_calls["raise"] = LookupError("harbour has no seq 999")
+    result = runner.invoke(cli.app, ["tamper", "harbour", "--seq", "999", *yes])
+    assert result.exit_code == 1
+    assert result.stderr == "harbour has no seq 999\n" and result.stdout == ""
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+@pytest.mark.parametrize("yes", [[], ["--yes"]])
+def test_tamper_refuses_a_cloud_database(tamper_calls, yes):
+    result = runner.invoke(cli.app, ["tamper", "harbour", "--db-url", CLOUD, *yes])
+    assert result.exit_code == 2
+    assert "only runs against a local stack" in result.stderr
+    assert "secret" not in result.output
+    assert tamper_calls["plan"] == [] and tamper_calls["run"] == []
+
+
+def test_tamper_refuses_a_cloud_database_from_the_environment(tamper_calls, monkeypatch):
+    monkeypatch.setenv("SUPABASE_DB_URL", CLOUD)
+    assert runner.invoke(cli.app, ["tamper", "harbour", "--yes"]).exit_code == 2
+    assert tamper_calls["run"] == []
+
+
+def test_tamper_value_error_from_the_module_exits_2(tamper_calls):
+    tamper_calls["raise"] = ValueError("canopy tamper only runs against a local stack")
+    result = runner.invoke(cli.app, ["tamper", "harbour", "--yes"])
+    assert result.exit_code == 2
+    assert result.stderr == "canopy tamper only runs against a local stack\n"
+
+
+def test_tamper_db_url_comes_from_the_flag_then_the_environment(tamper_calls, monkeypatch):
+    monkeypatch.setenv("SUPABASE_DB_URL", "postgresql://u:p@localhost:5432/env")
+    runner.invoke(cli.app, ["tamper", "harbour"])
+    runner.invoke(cli.app, ["tamper", "harbour", "--db-url", "postgresql://u:p@[::1]:5432/flag"])
+    assert [c[2] for c in tamper_calls["plan"]] == ["postgresql://u:p@localhost:5432/env",
+                                                    "postgresql://u:p@[::1]:5432/flag"]
+
+
+@pytest.mark.parametrize("args", [["tamper"], ["tamper", "harbour", "--seq", "x"],
+                                  ["tamper", "harbour", "--seq", "0"],
+                                  ["tamper", "harbour", "--nope"]])
+def test_tamper_usage_errors_exit_2(tamper_calls, args):
+    assert runner.invoke(cli.app, args).exit_code == 2
+    assert tamper_calls["plan"] == [] and tamper_calls["run"] == []
