@@ -1,6 +1,26 @@
-# Canopy design system · v2.1
+# Canopy design system · v2.2
 
-v2.0 written 5 Dec 2026 by the designer (Jacklyn) with Claude. v2.1 updated the same day by the designer with Lovable, after building the key screens as a working app. Where v2.1 differs from v2.0, v2.1 wins. Built to be read by another agent (Lovable or Claude) that will build and expand the Canopy screens. Everything here is decided unless it is under a heading that says **Proposed** or **Open**.
+v2.0 written 5 Dec 2026 by the designer (Jacklyn) with Claude. v2.1 updated the same day by the designer with Lovable, after building the key screens as a working app. v2.2 updated the same day, after the designer reviewed the Today, Week and Log screens. Where versions differ, the newest wins (v2.2, then v2.1, then v2.0). Built to be read by another agent (Lovable or Claude) that will build and expand the Canopy screens. Everything here is decided unless it is under a heading that says **Proposed** or **Open**.
+
+---
+
+## What changed in v2.2
+
+Read this first if you know v2.1. All of it is **Decided** by the designer.
+
+| # | Change | Section |
+|---|---|---|
+| 1 | **Dashboard on Today and Week.** Both screens open with the same dashboard card: three number cards (Flagged, Resolved, Needs you), a line chart, and a table that stays closed until asked for. It replaces the one-line summary strip and the grey day cards | 9.7, 12.1, 12.7 |
+| 2 | **Number cards.** Label top left, the icon in a circle in the **top right corner**, the number below | 9.7 |
+| 3 | **Section titles.** Every section of every screen has a large title with its Canopy icon. Small uppercase labels are only for labels inside a panel | 9.11 |
+| 4 | **Closed until asked for.** The day table (Week) and the time table (Today) sit behind a "Show" row | 9.12 |
+| 5 | **One card for the map and what goes with it.** Today: the café map with **Needs you** in a side column. Week: the week map with **Recurring issues** in a side column. Same card, same widths, same divider | 12.1, 12.7 |
+| 6 | **Recurring issues.** An issue that happens more than once in the week is called out: a button per issue on the same line as the title, one card at a time, a week line marking each day it happened, and ×N on the map box | 9.10, 12.7 |
+| 7 | **"Resolved".** The word for a flag the owner has dealt with is "resolved"; the action is "Resolve". Never "ticked as fine" or "This was fine" | 13, 9.1, 11.2 |
+| 8 | **Log: rules breached first.** The Log opens with a panel listing each rule that was breached and the events to review, before any filtering | 12.4 |
+| 9 | **Log: trace in the side panel.** "Open in trace" unfolds the trace inside the event panel; the page is never left | 12.4 |
+| 10 | **Whole-week record.** The Log shows the whole week or any single day; earlier days can be opened | 12.4, 12.7 |
+| 11 | **Tried and rejected:** grey day cards with volume bars, stacked recurring cards, loose "Needs you" cards beside the map, small uppercase section labels | 16 |
 
 ---
 
@@ -22,7 +42,7 @@ Read this if you know v2.0. Each line points at the section that holds the detai
 | 10 | **Owner / Auditor switch** in the avatar menu | 12 |
 | 11 | **Tried and rejected**, so nobody proposes them again: the dot grid, a Cartesian grid, growth-ring lines, a strong full-page gradient | 16 |
 
-Unchanged from v2.0: sections 1, 2, 3, 5, 7, 8, 13 and both appendices.
+Unchanged from v2.0 in v2.1: sections 1, 2, 3, 5, 7, 8, 13 and both appendices. (v2.2 then changed the wording rules in 13.)
 
 ---
 
@@ -63,7 +83,7 @@ Canopy traces what AI agents do inside a business. It records every input an age
 3. **Owner first.** Every screen leads with a plain sentence the owner can act on. Rule names, hashes and ids are secondary and small, for the auditor.
 4. **Say what happened.** Name things by what they did ("Finance paid NewCo €1,840"), never by a system word ("agent action 1204").
 5. **Absence is a first-class thing.** Two of the three flags are about something missing. Missing things are drawn dotted and grey, never blank.
-6. **Calm actions.** Two quiet actions on a flag: see the trace, or tick it as fine. No alarms, no red banners, no modals that block.
+6. **Calm actions.** Two quiet actions on a flag: see the trace, or mark it as resolved. No alarms, no red banners, no modals that block.
 
 ---
 
@@ -313,7 +333,7 @@ Desktop 1440: 12 columns, 24 gutters, 64 side margin, content width 1312. Tablet
 | `walk-back.svg` | Walk back | Undo an action. Outline button |
 | `stop.svg` | Stop | **Vision only**, not in the demo |
 | `export.svg` | Export for auditor | Header action |
-| `tick.svg` | This was fine | Secondary icon button on a flag |
+| `tick.svg` | Resolve / resolved | Secondary icon button on a flag |
 
 ### 7.3 Verdict glyphs (files in `assets/verdicts`)
 Five states, two colours. Each is a short grey or warm line leading into a glyph.
@@ -325,7 +345,7 @@ Five states, two colours. Each is a short grey or warm line leading into a glyph
 | `not-checked.svg` | Not checked | Recorded, no rule covers it yet. Dotted circle |
 | `stopped.svg` | Stopped | Real-time guardrail. **Vision only**, fade it and keep it out of the demo |
 
-The tick used for "this was fine" is the circle-with-check from `clear.svg`, on its own: `icons/tick.svg`.
+The tick used for "resolved" is the circle-with-check from `clear.svg`, on its own: `icons/tick.svg`.
 
 ### 7.4 Flag glyphs (files in `assets/flags`)
 Light and dark versions of each. Detail in section 11.
@@ -374,7 +394,7 @@ All values use tokens. Heights are multiples of 4.
 | **Primary** | Height 40, pill, padding 0 16, `--ink` background, white text 14/20 weight 600. Optional leading icon 20, gap 8 (the icon is white) |
 | **Secondary** | Same size, transparent, 1.5px `--ink` border, `--ink` text |
 | **Icon button** | 40 × 40 circle. Primary: ink fill, white icon. Secondary: white fill, 1px `--line-strong` border, ink icon. Always has `aria-label` and a tooltip |
-| **Tick (this was fine)** | Secondary icon button with the tick glyph, label "This was fine" |
+| **Resolve** | Secondary icon button with the tick glyph, label "Resolve" (v2.2: was "This was fine") |
 | **See the trace** | Primary with the `zoom` icon and the label "See the trace" |
 | States (**Decided** in v2.1) | **Primary.** Rest: `--elev-1`. Hover: background `--ink-hover` `#2C2B33` and `--elev-2`. Pressed: moves down 1px, `--press`. **Secondary.** Hover: `--surface` fill and `--elev-1`. Pressed: moves down 1px, `--surface-inset` fill. **Secondary icon button.** `--surface` fill, 1px `--line-strong`, `--elev-1`; hover `--elev-2`. **Selected** (for example "See the trace" on the trace screen): `--surface-inset` fill with `--well`. **Quiet** (text only, for "Reopen"): hover `--surface-inset`. Focus: ring in 6.4. Disabled: 40% opacity, no hover |
 
@@ -414,8 +434,23 @@ Height **56** (earlier boards used 54), radius 12, padding 0 16, `--elev-1`. Hov
 ### 9.6 Log row
 Grid: `# · time · by · kind · rule · glyph`. Mono 12/16. Padding 8 16. A flagged row has `--flag-bg` and the rule name in `--flag`. Footer: "chain intact · 1,204 events · append only" with the clear glyph.
 
-### 9.7 Summary strip
-White card, padding 16 20, one line: "Today at the café" (16 weight 600), "1,204 actions · 1,201 clear" (14 muted), then right-aligned flag chips with counts ("1 no source").
+### 9.7 Dashboard card (replaces the summary strip in v2.2)
+**Decided.** The first card on Today and on Week. One component, fed hours on Today and days on Week, so the two never differ in look or meaning. White card, radius 16, padding 20, 20 between its parts.
+1. **Title row.** The screen title (24/32 weight 600: "Today at the café", "This week at the café") with the date or date range right-aligned in mono 12 muted. Today also says how fresh the data is ("updated 2 min ago").
+2. **Three number cards** in one row, 12 apart: **Flagged** (`alerts` icon), **Resolved** (`tick` icon), **Needs you** (`inbox` icon).
+   - Radius 12, 1px `--line`, white, padding 12 16.
+   - **Top row:** the label top left (14/20 weight 600, `--text-2`), the icon top right in a 32px white circle with a 1px `--line` border (glyph 20). **Below:** the number in mono, 32/40 weight 600, `--ink`.
+   - **Needs you** above zero is the only coloured card: `--flag-bg` fill, `--flag-border` border, label and number in `--flag`. At zero it looks like the other two.
+3. **Line chart**, 192 high. Two lines in the trace's own strokes over the days (Week) or the hours (Today):
+   - **Flagged:** solid 2.4px, the warm gradient butter → tangerine → coral, left to right.
+   - **Resolved:** the dotted grey trace line (1.8px, round dots, `--edge`).
+   - The gap between them is filled `--flag-bg`: that area is what still needs the owner. Under the resolved line, `--surface-inset`.
+   - Soft S-curves between points; a curve never overshoots a value. One dashed guide at the maximum and a solid baseline, each with its value in mono 11.
+   - Points: an open day or hour is a 16px `--flag` dot with the flag halo; a fully resolved one is a 24px white circle with the tick; a clear one a small grey dot; one that has not happened a hollow dot. The count sits above the point in mono.
+   - Labels under each column in mono 11 ("Mon", "Today"; "08:00"). On Week each column is a link to that day.
+4. **A closed table** (9.12): "Day by day" on Week, "Each flag, by time" on Today.
+
+Nothing else goes in this card. Action counts, volume bars and per-day glyphs were tried and removed as overwhelming.
 
 ### 9.8 Tabs, inputs, tables, toasts
 **Proposed, not yet designed.** Derive them from the rules above:
@@ -433,10 +468,25 @@ White card, padding 16 20, one line: "Today at the café" (16 weight 600), "1,20
 - Right: alerts icon button (the dot goes grey when nothing needs the owner), "Export for auditor" (secondary), then the account pill: 32px ink circle with initials plus the current view, "Owner" or "Auditor".
 - The account menu (`--elev-3`) shows the business and date, then **View as**: "Owner · glance and act" / "Auditor · check the record". Choosing Auditor goes to the Log and shows the small mono details (rule ids, event numbers, hashes) on every screen.
 
-### 9.10 Day card (new in v2.1, Week screen)
-White, 1px `--line`, radius 16, padding 12, `--elev-1`. Four lines: the date ("Mon 30 Nov", 14/20 weight 600), a bar for how busy the day was, the count in mono ("1,201 actions"), and the state of its flags. Today has a 1px `--ink` border, an ink bar and the mono tag "today", and links to Today. A day that has not happened is transparent with a dashed line for a bar and "not yet".
-- Bars are grey (`--edge` at 40%) and start just below the quietest day, so differences between days can be seen. They are never coloured.
-- Flag line: "3 flags need you" in `--flag` weight 600 only while flags are open; "1 flag, ticked as fine" or "All clear" in `--text-muted` otherwise.
+### 9.10 Recurring issue card (new in v2.2; replaces the Day card)
+**Decided.** The v2.1 Day card (date, grey volume bar, action count) is **removed**: the designer found it overwhelming.
+
+A recurring issue is the same kind of flag from the same function, **two or more times** between Monday and today. It stays called out even when every occurrence has been resolved.
+
+- **Card.** Radius 16, 1px `--flag-border`, white, padding 16, no shadow when it sits in a side column.
+- **Head.** The flag glyph (32), what keeps happening in plain words (16/24 weight 600: "Ordering promised a delivery time and missed it"), under it the flag name and the function in caption ("Didn't happen · Ordering"). Right: a pill "×3 this week" in `--flag` on `--flag-bg`.
+- **Week line.** One column per day, joined by the **dotted trace line** (the same stroke as 10.2). A day it did not happen is a small grey dot with the day in mono. A day it happened is a 28px circle: `--flag` fill with the flag halo while it needs the owner, white with the tick once resolved. Under it the day, the time, and "Needs you" (`--flag`, weight 600) or "Resolved" (muted). Each mark links to that event in the record.
+- **Foot.** "3 times · 2 resolved · 1 needs you", and a secondary button **Show on the map** (`zoom` icon), which opens the flag on the map beside it.
+- **Switching.** One card shows at a time. Each issue has a pill button: flag glyph in a white circle, name, ×N in mono, and a coral dot while any occurrence needs the owner. The chosen one is ink with white text. The choice is kept in the address.
+- **On the map.** The box for a recurring issue carries a ×N badge.
+- **None this week:** the `clear` glyph and "Nothing recurred this week."
+
+### 9.11 Section title (new in v2.2)
+**Decided.** Every section of a screen starts with the same title: 20/28 weight 600, `--ink`, with its Canopy icon (24) on the left and 8 between. Map: `map`. Needs you: `inbox`. Recurring issues: `alerts`. The record: `log`. Rules breached: `rules`. A count sits after the title as a small pill (mono 12, `--flag` on `--flag-bg`). A caption or a link may share the row, right-aligned.
+The small uppercase label (11/16, tracked) is only for labels **inside** a panel (table heads, "Why this was flagged"). Never use it as a section heading: it was too faint.
+
+### 9.12 Closed table (new in v2.2)
+**Decided.** A table the reader opens only when they want it. Closed, it is one quiet row above a 1px `--divider`: the label on the left (14/20 weight 600), "Show" and a chevron on the right; hover `--surface-inset`. Open, the chevron turns and the label reads "Hide"; the table unfolds with the same motion as a flag opening in place (grid rows 0fr to 1fr, 300ms) and is `inert` while closed. Closed is the default on every load.
 
 ---
 
@@ -607,9 +657,9 @@ Level chips: Open (outlined dot, grey), Partners (outlined dot, ink), Confidenti
 
 ### 11.2 Flag card behaviour
 - A flag shown in short form opens **in place**: the same box grows to show the rest (9.4 for cards and the inbox, 10.8 for the map). Never a second card.
-- Primary action **See the trace** opens the trace detail (12.2). Secondary action is the **tick**: "This was fine" marks the flag fine and removes it from the open list. The record keeps it, with who ticked it and when.
+- Primary action **See the trace** opens the trace detail (12.2). Secondary action is the **tick**: "Resolve" marks the flag resolved and removes it from the open list. The record keeps it, with who ticked it and when.
 - Confidential flags show the Confidential chip beside the flag chip and, in the trace, the not-cleared tag.
-- Order in lists: open flags first, newest first. Ticked flags move to a "Fine" tab, show a "Fine" chip, and say who ticked them and when, with a quiet "Reopen".
+- Order in lists: open flags first, newest first. Resolved flags move to a "Resolved" tab, show a "Resolved" chip, and say who resolved them and when, with a quiet "Reopen".
 - Ticking shows a toast, "Marked as fine", with one action: "Undo".
 - The focus of a flag is **what went wrong, shown where it went wrong**. For "Didn't happen" that is the missing step, not the promise that came before it.
 
@@ -629,21 +679,27 @@ All screens: desktop 1440 first. Header 64px tall, side padding 64, content max 
 **For:** the owner. Glance, then act. **Principle:** nothing here should need explaining.
 ```
 ┌ Header ─────────────────────────────────────────────────────────────┐
-│ Today at the café · 1,204 actions · 1,201 clear        [chips: 1 no source] [1 didn't happen] [1 confidential broken] │  summary strip
-├──────────────────────────────────────────┬──────────────────────────┤
-│  THE CAFÉ MAP  (trace, 8 columns)         │  NEEDS YOU  (4 columns)   │
-│  inputs → who did it → what they did      │  [flag card]              │
-│  mostly grey ink; one warm path           │  [flag card]              │
-│                                           │  [flag card]              │
-├──────────────────────────────────────────┴──────────────────────────┤
-│  THE RECORD · last 4 events (log rows, collapsed) · See the whole log →  │
+│ ┌ DASHBOARD CARD (9.7) ───────────────────────────────────────────┐ │
+│ │ Today at the café                     Sat 5 Dec · updated 2 min ago │ │
+│ │ [Flagged 3]        [Resolved 0]        [Needs you 3]                │ │
+│ │ line chart by the hour: flagged against resolved                   │ │
+│ │ Each flag, by time                                        Show ›   │ │
+│ └─────────────────────────────────────────────────────────────────┘ │
+│ ┌ ONE CARD ───────────────────────────────┬───────────────────────┐ │
+│ │ ⑂ The café map                          │ ▣ Needs you (3)  All flags → │ │
+│ │ inputs → who did it → what they did     │ [flag card]           │ │
+│ │ mostly grey ink; one warm path          │ [flag card]           │ │
+│ │                                         │ [flag card]           │ │
+│ └─────────────────────────────────────────┴───────────────────────┘ │
+│ ┌ ▤ The record · last 4 events · See the whole log → ─────────────┐ │
 └─────────────────────────────────────────────────────────────────────┘
 ```
+- **Dashboard card first** (9.7). "Each flag, by time" lists one row per flag (time, what was flagged, status); clicking a row opens that flag on the map.
+- **The map and Needs you are one card (v2.2).** Map on the left, Needs you as a side column 384 wide, separated by a 1px `--line` divider. Below 1280 the column moves under the map with the divider on top. The flag cards inside the column have no shadow. Do not float Needs you as loose cards next to the map: the designer found that scattered.
 - The map is almost all ink and grey. The warm paths are the only colour on the screen.
 - Clicking a flag chip or card scrolls the map into view and opens that flag on it: level 3, the slow reveal (10.9), then the box opens in place (10.8). The card for the flag being shown gets a `--flag-border` border.
-- The map is the zoomable trace (10.4) with "Jump to" buttons for the open flags. Ticked flags leave "Jump to" and the chips.
+- The map is the zoomable trace (10.4) with "Jump to" buttons for the open flags. Resolved flags leave "Jump to".
 - Under the flag cards, "needs a look" findings are one quiet row on `--look-bg` with the triangle and a "judged" tag ("2 refunds went over your €40 limit"). Clicking it opens that branch on the map.
-- The summary strip also says how fresh the data is ("updated 2 min ago", caption, muted).
 - **Empty state (no flags):** a one-line headline "Nothing needs you." with the sub-line "1,204 actions, all traced." and the `clear` glyph. No illustration. The map stays visible.
 - **Loading:** grey node outlines with no text, edges drawn as thin grey lines. No spinners.
 - **Error (can't reach the record):** one card, `--surface`, headline "We can't reach your record right now.", body "Nothing has been lost. We'll keep trying.", secondary button "Try again".
@@ -651,7 +707,7 @@ All screens: desktop 1440 first. Header 64px tall, side padding 64, content max 
 ### 12.2 Trace detail
 **For:** the owner deciding what to do about one flag. Reached from "See the trace".
 ```
-Today › Finance paid NewCo €1,840                                  [🔍] [✓ This was fine] [↺ Walk back]
+Today › Finance paid NewCo €1,840                                  [🔍] [✓ Resolve] [↺ Walk back]
 ┌────────────────────────────────────────────┬────────────────────────┐
 │ TRACE (focused on the flagged path only)    │ WHAT HAPPENED          │
 │  [seed ring]──[payments]──[Paid NewCo]      │ 08:02:14 input.received │
@@ -664,13 +720,13 @@ Today › Finance paid NewCo €1,840                                  [🔍] [�
 - Left (8 columns): the zoomable trace opened at level 3 for this flag, using the right pattern from 10.5. Other paths are removed, not dimmed. The reveal (10.9) plays on arrival and the flagged box opens (10.8). The owner can zoom out to see where the path sits in the day; "Back to the flag" returns.
 - Right (4 columns): a vertical timeline of the events on this path in DM Mono with times. The flagged event is highlighted in `--flag-bg`. Below: "Why this was flagged" in plain words, then the rule name in mono muted: `rule · no-input`.
 - Each timeline step opens that event in the log. A step that never happened is listed too, with a dotted marker and italic muted text ("no delivery recorded", "by 09:00").
-- Actions: **See the trace** is the current view, so show it selected. **This was fine** (tick button with label). **Walk back** (secondary, `walk-back` icon) undoes the action where it can be undone; if not, disabled with the tooltip "This can't be undone from Canopy."
+- Actions: **See the trace** is the current view, so show it selected. **Resolve** (tick button with label). **Walk back** (secondary, `walk-back` icon) undoes the action where it can be undone; if not, disabled with the tooltip "This can't be undone from Canopy."
 - For a **judged** link, add a "judged" tag and a line: "Canopy's model judged this link. Here are the events it used." with an expandable list.
 
 ### 12.3 Flags inbox (changed in v2.1)
 **For:** the owner working through everything that needs a look.
 - **One column, full width. No split view and no detail pane.** v2.0 had a list on the left and the selected flag as a separate card on the right; the designer replaced that with flags that open in place.
-- Top: tabs **Open · Fine · All**, each with its count in mono. Under them a filter row: flag type chips (No source, Didn't happen, Confidential broken), each toggleable. A chip that is on is `--flag` on `--flag-bg` with `--well`.
+- Top: tabs **Open · Resolved · All**, each with its count in mono. Under them a filter row: flag type chips (No source, Didn't happen, Confidential broken), each toggleable. A chip that is on is `--flag` on `--flag-bg` with `--well`.
 - Then the flags as a vertical list of cards, 12 apart. Closed: chips and meta on one line, the title, a chevron.
 - **Clicking a flag opens that same card** (9.4): on the left the body, "Why this was flagged" and the two actions; on the right "The path", a mini trace 280 high showing the flag's pattern, which plays the reveal when the card opens. Below 1024 wide the two stack.
 - Nothing is open until the owner opens one. Clicking the open card's header closes it.
@@ -694,6 +750,9 @@ chain intact · 1,204 events · append only
 - **Export for auditor** downloads the record as a verifiable file. Built as JSON: every event with its `prev` and `hash` (**Proposed**; the format is still Open).
 - **As built in v2.1:** filters for rule, level and party plus a search field, all kept in the address; the prev and hash values are really computed, so "chain intact" is true; a row can be linked to and is scrolled into view; the drawer (`--elev-3`) has "Open in trace" for events on a flag's path.
 - Dense by design: row height 40, but still on cream, with no stripes.
+- **Rules breached, first (v2.2, Decided).** Above the filters and the table sits a card titled **Rules breached** (9.11, `rules` icon) with "6 to review this week · 3 still need the owner". Inside, one panel per breached rule (two or three across): a `--flag-bg` head with the flag glyph, the flag name, "rule · no-input" in mono and ×N; under it one row per event (day, time, summary, "Needs you" or "Resolved"). Clicking a row opens that event in the side panel. The panel ignores the filters, so no breach is ever hidden. It also notes how many events were judged by the model. Nothing breached: the `clear` glyph and "No rule was breached today."
+- **Which days (v2.2).** A row of buttons under the title: **Whole week**, then each day up to **Today**. Event numbers restart each day, so a link to an event outside today carries its day. The whole week is paged; the hash chain runs on from one day to the next.
+- **Trace in the side panel (v2.2, Decided).** "Open in trace" does **not** navigate. It unfolds the mini trace inside the event panel, which widens from 460 to 620 while the trace is open; the button then reads "Hide the trace". A small "Full screen →" link goes to the trace detail (12.2) for anyone who wants it.
 
 ### 12.5 Onboarding (stub)
 **Proposed, outline only.** Three steps, one per screen, centred card 560 wide on cream:
@@ -705,25 +764,30 @@ End: "You're set. Canopy is watching." and a primary "Open Today". Progress is a
 ### 12.6 Landing page (for hero use of imagery)
 Hero: wordmark top left, nav right. Headline (`display` 56/60, light) left, lead (`lead`) under it, one primary button "See it work". The branch illustration (8.1) on the right in its rounded wash. Below: the three flags as three cards with their glyphs and one sentence each. **Open:** the headline copy. Do not use the word "agent" as a label in the product shots.
 
-### 12.7 Week (new in v2.1)
-**For:** the owner looking back over the week. Reached from **Week** in the header.
+### 12.7 Week (rebuilt in v2.2)
+**For:** the owner looking back over the week. Two jobs: see the whole week's record, and see any issue that happened more than once. Reached from **Week** in the header. It has the same structure as Today, section for section.
 ```
 ┌ Header ─────────────────────────────────────────────────────────────┐
-│ This week at the café · Mon 30 Nov to today · 7,380 actions · 7,377 clear · 6 flags this week · 3 ticked as fine   [flag chips] │
-├─────────────────────────────────────────────────────────────────────┤
-│ DAY BY DAY                                                           │
-│ [Mon 30 Nov] [Tue 1 Dec] [Wed 2 Dec] [Thu 3 Dec] [Fri 4 Dec] [Sat 5 Dec · today] [Sun 6 Dec · not yet] │
-├─────────────────────────────────────────────────────────────────────┤
-│ THE WEEK MAP  (the same zoomable trace, full width, 720 high)         │
-│ inputs → who did it → what they did, with the week's counts           │
+│ ┌ DASHBOARD CARD (9.7) ───────────────────────────────────────────┐ │
+│ │ This week at the café                 Mon 30 Nov to today, Sat 5 Dec │ │
+│ │ [Flagged 6]        [Resolved 3]        [Needs you 3]                │ │
+│ │ line chart by the day: flagged against resolved                    │ │
+│ │ Day by day                                                Show ›   │ │
+│ └─────────────────────────────────────────────────────────────────┘ │
+│ ┌ ONE CARD ───────────────────────────────┬───────────────────────┐ │
+│ │ ⑂ The week map                          │ 🔔 Recurring issues [×3][×2] │ │
+│ │ the same zoomable trace,                │ [recurring issue card] │ │
+│ │ with the week's counts                  │                       │ │
+│ └─────────────────────────────────────────┴───────────────────────┘ │
 └─────────────────────────────────────────────────────────────────────┘
 ```
-- **Summary strip.** Same component as Today (9.7), with the week's totals and the chips for flags that are still open.
-- **Day by day.** Seven day cards (9.10) in one row; 4 across on tablet, 2 on mobile. Today links to Today.
-- **The week map.** The same trace component with the week's numbers: "2,314 orders taken", "345 invoices paid". The layout, the states, the zoom levels and the controls are identical to Today. The root of the breadcrumb reads "Whole week".
-- **Opening a group shows its days**, not single actions: six rows, newest first, "Sat 5 Dec · today / 412 orders taken", "Fri 4 Dec / 366 orders taken"… Today's row has an ink border and opens Today. Earlier days are not links yet (**Open**: a view for a past day).
-- **Flags on the week map** are the flags that are still open. Their sub-line carries the day ("finance · pay · Sat"). They open the same way: the slow reveal, then the box opens in place.
-- **The numbers must agree.** Today's column in the week is counted from today's record, so Week and Today always show the same figures for today. The week total is the sum of its days.
+- **Dashboard card** (9.7), with the week's totals and the chart by day. "Day by day" (closed by default) is a table: Date, Flagged, Resolved, Status ("1 needs you", "Resolved", "Clear", "Not yet"). Today's row opens Today; an earlier day opens that day's record in the Log. A day that has not happened is faded with dashes.
+- **The week map and Recurring issues are one card (v2.2, Decided),** laid out exactly like the map and Needs you on Today: map on the left, a side column 384 wide, a 1px `--line` divider, the column moving under the map below 1280.
+- **Recurring issues column.** The section title and the issue buttons sit **on the same line**. In the side column the buttons are compact (glyph, ×N and the coral dot; the name is in a tooltip and for screen readers); when the column is under the map they show the full name. Under them one caption line, then the one chosen card (9.10). "Show on the map" opens that flag on the map beside it.
+- **The week map.** The same trace component with the week's numbers: "2,556 orders taken", "330 invoices paid". The layout, the states, the zoom levels and the controls are identical to Today. The root of the breadcrumb reads "Whole week". A box for a recurring issue carries ×N.
+- **Opening a group shows its days**, not single actions: six rows, newest first. Today's row has an ink border and opens Today; an earlier day opens that day's record.
+- **Flags on the week map** are the flags that are still open, plus any recurring issue even when today's occurrence is resolved. Their sub-line carries the day ("finance · pay · Sat"). They open the same way: the slow reveal, then the box opens in place.
+- **The numbers must agree.** Every day is counted from that day's record, so Week, Today and the Log always show the same figures. The week total is the sum of its days.
 - Counts are written as words with the right plural: "1 bean reorder", "8 bean reorders", "No newsletters sent".
 
 ---
@@ -734,11 +798,11 @@ Calm, plain, owner first. Short sentences. Say what happened.
 
 1. **Never use the word "agent" as a label** on nodes, log rows, cards or table headers. Say what it did or the function: "Finance", "Ordering", "payments", "newsletters". The log column header is **by**. (Marketing copy may need a word for the AI doing the work. **Open.**)
 2. **Who did it, then when.** "Today 08:02 · Finance", never "agent finance at 08:02".
-3. **Verbs that are calm.** "Paid", "Sent", "didn't happen", "couldn't be reached". Not "violated", "breach", "unauthorized access", "alert".
+3. **Verbs that are calm.** "Paid", "Sent", "didn't happen", "couldn't be reached". Not "violated", "breach", "unauthorized access", "alert". **One exception (v2.2):** the auditor's Log has a panel titled "Rules breached", the designer's own wording for that screen; owner screens keep the calm verbs.
 4. **Name the amount and the party.** "Paid NewCo €1,840" beats "A payment was made".
 5. **Flag titles are sentences** ending without a full stop: "Finance paid NewCo €1,840".
 6. **Flag bodies say why** in one or two sentences, with no jargon: "Nothing from outside the café asked for this."
-7. **Two actions only on a flag:** "See the trace" and "This was fine".
+7. **Two actions only on a flag:** "See the trace" and "Resolve". A flag the owner has dealt with is **"resolved"** (v2.2), never "ticked as fine" or "fine".
 8. **Absence is stated plainly:** "nothing by 9:00", "no input found", "nothing followed".
 9. **Rule names stay small and mono**, under or beside the plain text, for the auditor.
 10. **Empty states are one calm line**: "Nothing needs you."
@@ -922,11 +986,17 @@ These keep the screens consistent. They are how the app is built today.
 2. **One motion clock.** The camera, the line, the pulse and the boxes take their timings from `LEAD`, `STEP` and `WAKE` (10.9).
 3. **One focal box per flag,** marked in the data. The glyph badge, the halo, the opening and the camera all key off it.
 4. **Open in place.** A flag's detail lives inside its own box, closed with `inert`. No separate detail card anywhere.
-5. **One record.** Every count on the map, the summary strips, the week and the log is computed from the same list of events, so numbers always agree. The hash chain is really computed.
+5. **One record.** Every count on the map, the dashboards, the week and the log is computed from the same list of events, so numbers always agree. The hash chain is really computed.
 6. **Only the depth tokens** in 6.4. No one-off shadows.
 7. **Supplied SVGs only** for the logo, icons, verdicts and flag glyphs, rendered through one glyph component.
 8. **State in the address** for tabs, filters, the open flag and the open log row. Empty values stay out of it.
 9. The page wash is on `body` and scrolls with the page.
+10. **One dashboard** (v2.2). Today and Week share the number card, the line chart and the closed table; Today feeds them hours, Week feeds them days.
+11. **One meaning of "resolved"** (v2.2), decided in one place: what the owner resolved today, and everything from earlier days. Every count and mark uses it.
+12. **One source for recurring issues** (v2.2): same rule and same function, at least `REPEAT_MIN` (2) times, resolved ones still counting. The Week card, the buttons and the map badge all read it.
+13. **The record is built per day** (v2.2) and joined for the week. Event numbers restart each day, so anything pointing at an event outside today carries its day.
+14. **Section titles** come from one component (9.11); **closed tables** from one component (9.12).
+15. **Today and Week have the same skeleton** (v2.2): dashboard card, then one card holding the map and its side column. Change one, change the other.
 
 ### 14.4 Accessibility
 - Meet WCAG 2.2 AA. Contrast table is in 4.3.
@@ -999,6 +1069,16 @@ These keep the screens consistent. They are how the app is built today.
 8. The hover, pressed and selected states in 9.1 and 9.3.
 9. The Week screen is the same zoomable map with the week's counts (12.7).
 
+**Decided in v2.2 (closed, do not reopen without the designer):**
+1. Today and Week open with the same dashboard: Flagged, Resolved, Needs you, a line chart, a closed table (9.7).
+2. The icon on a number card sits in its top right corner (9.7).
+3. Big section titles with icons on every screen (9.11). Tables closed until opened (9.12).
+4. Needs you lives in the café map's card; Recurring issues lives in the week map's card, its buttons on the title's line (12.1, 12.7).
+5. One recurring issue card at a time, switched by buttons (9.10).
+6. The word is "resolved" (13).
+7. The Log shows rules breached first, and opens the trace inside its side panel (12.4).
+8. A recurring issue is the same flag from the same function twice or more in the week. The threshold of 2 is the approved default and may change.
+
 **Tried and rejected by the designer (do not propose again):**
 | Idea | Why it went |
 |---|---|
@@ -1009,6 +1089,12 @@ These keep the screens consistent. They are how the app is built today.
 | A strong blue-to-peach gradient across the whole page | Too much; the page should be predominantly cream |
 | Flags inbox as a list plus a separate detail card | The issue should expand from its own box |
 | A fast path animation, camera stopping at each box, boxes popping | Too jumpy; it should feel like a slow reveal |
+| Grey day cards on Week with a volume bar and an action count | Overwhelming; she only needs the date, the number flagged and the number resolved |
+| Recurring issues as a stack of cards, one per issue | Too many cards; switch between them with buttons instead |
+| "Keeps happening" as the section name, "ticked as fine" as the state | Renamed "Recurring issues" and "resolved" |
+| Needs you as loose cards next to the map; Recurring issues as its own block above the map | Everything looked scattered; each belongs in its map's card |
+| Small uppercase labels as section headings | Too faint; headings must be bigger and clearer |
+| Leaving the Log to see a trace | The trace should open in the side panel |
 | The corner circle on the commitment box, and the promise as the focus of "Didn't happen" | The missing delivery should be the focus |
 
 **Open (ask the designer):**
@@ -1018,14 +1104,15 @@ These keep the screens consistent. They are how the app is built today.
 4. Confirm the stack and the breakpoints. Built with React, TypeScript, Tailwind v4 and shadcn/ui; layouts change at 768 and 1280.
 5. Dark mode: surface values are still "proposed", and depth and the page wash have no dark values.
 6. Onboarding is a stub only.
-7. Week: what a past day opens, whether flags from earlier days appear on the week map, and which day the week starts on.
+7. Week: which day the week starts on (built Monday to Sunday), and whether earlier one-off flags should appear on the week map (only open flags and recurring issues do today). A past day opens its record in the Log (built, not yet confirmed by the designer). The Log panel also mentions events judged by the model, and its side panel widens for the trace: both built, not yet confirmed.
 8. Walk back: the button exists and shows a confirmation; what it really does for each kind of action is not designed.
 
 **Known gaps (extend, then record here):**
+- The compact issue buttons in the Week side column show only the glyph and ×N; with more than two or three recurring issues they wrap under the title.
 - Layouts below 768 are not designed. The screens stack, but nothing has been drawn or reviewed for phones.
 - Muted text on the lower, peach part of long pages can fall below AA (4.5). Not audited screen by screen.
-- Ticked flags and the Owner / Auditor choice last only for the visit; nothing is saved yet.
-- The sample data is one café morning (06:30 to 10:30, 1,204 events). In the week, Monday to Friday and the three earlier ticked flags are invented.
+- Resolved flags and the Owner / Auditor choice last only for the visit; nothing is saved yet.
+- The sample data is one café morning (06:30 to 10:30, 1,204 events). The record is now built per day for the whole week; Monday to Friday are invented, including the three earlier resolved flags (missed deliveries on Tuesday and Thursday, a payment with no source on Thursday) that make the two recurring issues.
 - "updated 2 min ago" is a fixed label.
 - Loading skeletons (12.1) are specified but not built, because the sample data loads at once.
 - No illustration for empty states by decision. Use text and the `clear` glyph.

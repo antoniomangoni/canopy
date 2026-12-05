@@ -1,0 +1,376 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root block defines the Canopy tokens; shadcn variables point at them.
+ * Canopy tokens keep the exact hex values from the Canopy design system (tokens.css).
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --font-sans: "Nunito", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  --text-display: 56px;
+  --text-display--line-height: 60px;
+  --text-display--letter-spacing: -0.02em;
+  --text-h1: 44px;
+  --text-h1--line-height: 48px;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h2: 32px;
+  --text-h2--line-height: 40px;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: 24px;
+  --text-h3--line-height: 32px;
+  --text-h4: 20px;
+  --text-h4--line-height: 28px;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
+  --text-lead: 18px;
+  --text-lead--line-height: 28px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-chip: 13px;
+  --text-chip--line-height: 16px;
+  --text-data: 12px;
+  --text-data--line-height: 16px;
+  --text-data-sm: 11px;
+  --text-data-sm--line-height: 16px;
+  --text-data-xs: 10px;
+  --text-data-xs--line-height: 12px;
+
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-cream: var(--cream);
+  --color-surface: var(--surface);
+  --color-inset: var(--surface-inset);
+  --color-well: var(--canvas-well);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-divider: var(--divider);
+  --color-copy: var(--text-2);
+  --color-subtle: var(--text-muted);
+  --color-edge: var(--edge);
+  --color-ghost: var(--ghost);
+  --color-butter: var(--butter);
+  --color-tangerine: var(--tangerine);
+  --color-coral: var(--coral);
+  --color-flag: var(--flag);
+  --color-flag-bg: var(--flag-bg);
+  --color-flag-border: var(--flag-border);
+  --color-look: var(--look);
+  --color-look-bg: var(--look-bg);
+  --color-conf: var(--conf);
+  --color-conf-bg: var(--conf-bg);
+  --color-conf-border: var(--conf-border);
+
+  --shadow-elev-1: var(--elev-1);
+  --shadow-elev-2: var(--elev-2);
+  --shadow-elev-3: var(--elev-3);
+  --shadow-well: var(--well);
+  --shadow-press: var(--press);
+  --shadow-halo-flag: var(--halo-flag);
+  --shadow-pulse: var(--pulse);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  /* ---- Canopy v2.0 tokens (from tokens.css) ---- */
+  --ink: #1e1d24;
+  --ink-hover: #2c2b33;
+  --cream: #fbf8f4;
+  --white: #ffffff;
+  --butter: #f5cf6a;
+  --tangerine: #f7a24b;
+  --coral: #f2789a;
+  --tangerine-text: #9a5200;
+  --flag: #b8315f;
+  --violet: #5b48c2;
+
+  --bg: #fbf8f4;
+  --surface: #ffffff;
+  --surface-inset: #fbf8f4;
+  --line: #ece3da;
+  --line-strong: #d9cfc6;
+  --divider: #f0e9e1;
+  --text: #1e1d24;
+  --text-2: #46444f;
+  --text-muted: #6b6975;
+  --edge: #8f8a8c;
+  --ghost: #b9b2ac;
+
+  --flag-bg: #fdeff3;
+  --flag-border: #f2b8c9;
+  --look: #9a5200;
+  --look-bg: #fff8ec;
+  --conf: #5b48c2;
+  --conf-bg: #efecfb;
+  --conf-border: #cec6f2;
+
+  /* ---- Depth (amendment to section 6.4): warm-tinted, three steps ---- */
+  --canvas-well: #fdfcfa;
+  --elev-1:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(30 29 36 / 0.05),
+    0 3px 8px -3px rgb(84 54 24 / 0.08);
+  --elev-2:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(30 29 36 / 0.05),
+    0 12px 28px -10px rgb(84 54 24 / 0.18);
+  --elev-3:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(30 29 36 / 0.06),
+    0 28px 56px -16px rgb(84 54 24 / 0.28);
+  --well: inset 0 2px 6px rgb(84 54 24 / 0.07), inset 0 0 0 1px var(--line);
+  --press: inset 0 2px 4px rgb(30 29 36 / 0.18);
+  --halo-flag:
+    0 0 0 4px rgb(242 120 154 / 0.14), 0 6px 18px -6px rgb(184 49 95 / 0.28);
+
+  --pulse: 0 0 0 3px rgb(242 120 154 / 0.22), 0 0 14px 2px rgb(247 162 75 / 0.6);
+
+  /* ---- Page atmosphere: mostly cream. A breath of the banner's cool sky sits at the
+     top, and the page warms toward peach as it scrolls. The wash is measured in viewport
+     heights and scrolls with the page, so the shift is felt while scrolling.
+     Only ever behind the page; surfaces stay flat white. ---- */
+  --sky: #dfe9f5;
+  --peach: #fbe2d0;
+  --page-wash:
+    radial-gradient(120vw 70vh at 0% 0%, rgb(223 233 245 / 0.75), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--cream) 0,
+      var(--cream) 55vh,
+      #fcf1e7 130vh,
+      var(--peach) 230vh
+    );
+
+  /* ---- shadcn variables point at Canopy tokens ---- */
+  --radius: 12px;
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--ink);
+  --primary-foreground: var(--white);
+  --secondary: var(--surface-inset);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-inset);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-inset);
+  --accent-foreground: var(--ink);
+  --destructive: var(--flag);
+  --destructive-foreground: var(--white);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--ink);
+  --chart-1: var(--butter);
+  --chart-2: var(--tangerine);
+  --chart-3: var(--coral);
+  --chart-4: var(--edge);
+  --chart-5: var(--ghost);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--white);
+  --sidebar-accent: var(--surface-inset);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--ink);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    background-image: var(--page-wash);
+    background-repeat: no-repeat;
+    min-height: 100dvh;
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"],
+  a {
+    cursor: pointer;
+  }
+}
+
+@utility label-overline {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@utility canvas-well {
+  background-color: var(--canvas-well);
+  box-shadow: var(--well);
+}
+
+@keyframes canopy-draw {
+  from {
+    clip-path: inset(-20px 100% -20px -20px) fill-box;
+  }
+  to {
+    clip-path: inset(-20px -20px -20px -20px) fill-box;
+  }
+}
+
+@utility draw-once {
+  animation: canopy-draw 400ms ease-in-out 120ms both;
+}
+
+/* The pulse that follows a flag's path, one branch at a time. */
+@keyframes canopy-travel {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@utility travel {
+  offset-rotate: 0deg;
+  animation: canopy-travel 560ms ease-in-out both;
+}
+
+/* The same pulse on a branch that never arrived: it dies out on the way. */
+@keyframes canopy-travel-fade {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75%,
+  to {
+    offset-distance: 78%;
+    opacity: 0;
+  }
+}
+
+@utility travel-fade {
+  offset-rotate: 0deg;
+  animation: canopy-travel-fade 560ms ease-in-out both;
+}
+
+/* A box on the path fades up, without moving, as the line reaches it. */
+@keyframes canopy-arrive {
+  from {
+    opacity: 0.22;
+  }
+}
+
+@utility arrive {
+  animation: canopy-arrive 700ms ease-in-out backwards;
+}
+
+@keyframes canopy-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility rise-in {
+  animation: canopy-rise 240ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
