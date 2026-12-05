@@ -23,7 +23,7 @@ COMMANDS = {
     "flag": "run the flag rules (Phase 2)",
     "verify": "re-walk the hash chain in Python and check pinned and cited heads",
 }
-PLACEHOLDERS = ("classify", "flag")
+PLACEHOLDERS = ("classify",)
 
 # Each module exports convert(run_dir: Path) -> tuple[Business, Iterator[Span]].
 CONVERTERS = {
@@ -146,6 +146,48 @@ def link(
     else:
         typer.echo(f"{head} (inserted {r.inserted}, updated {r.updated}, kept {r.kept}, "
                    f"removed {r.removed})")
+
+
+@app.command(help=COMMANDS["flag"])
+def flag(
+    business: Annotated[str, typer.Argument(help="the business id, e.g. harbour")],
+    rule: Annotated[list[str] | None, typer.Option(
+        "--rule", metavar="RULE",
+        help="only this rule (repeatable): unsourced_action, unfollowed_commitment, disclosure")] = None,
+    dry_run: Annotated[bool, typer.Option("--dry-run",
+                                          help="show what would change; write nothing")] = False,
+) -> None:
+    from canopy.flags import RULES
+
+    unknown = [r for r in rule or [] if r not in RULES]
+    if unknown:
+        _fail(f"unknown rule {unknown[0]!r}; choose from {', '.join(RULES)}")
+    chosen = rule or list(RULES)
+    ran = 0
+    for name in chosen:
+        try:
+            module = importlib.import_module(RULES[name])
+        except ModuleNotFoundError as e:
+            if e.name != RULES[name]:  # a real missing dependency, not an unbuilt rule
+                raise
+            module = None
+        try:
+            if module is None:
+                raise NotImplementedError(name)
+            r = module.run(business, dry_run=dry_run)
+        except NotImplementedError:
+            typer.echo(f"{business} {name}: not implemented yet, skipped")
+            continue
+        except (LookupError, ValueError, RuntimeError) as e:  # RuntimeError: SUPABASE_* missing
+            _fail(str(e))
+        ran += 1
+        verb = (("would insert", "update", "keep", "remove") if dry_run
+                else ("inserted", "updated", "kept", "removed"))
+        tail = "; dry run, nothing written" if dry_run else ""
+        typer.echo(f"{business} {name}: {r.found} flag(s) ({verb[0]} {r.inserted}, {verb[1]} {r.updated}, "
+                   f"{verb[2]} {r.kept}, {verb[3]} {r.removed}{tail})")
+    if ran == 0:
+        _fail(f"canopy flag: none of {', '.join(chosen)} is implemented yet")
 
 
 @app.command(help=COMMANDS["verify"])

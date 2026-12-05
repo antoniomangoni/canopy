@@ -260,14 +260,14 @@ Recorded in idea.md.
   - which actions need a source;
   - how many links deep the trace to an input may go.
 
-#### B8. Flags 2 and 3: unfollowed commitment and disclosure
+#### B8. Flags 2 and 3: unfollowed commitment and disclosure (built 5 Dec)
 
 - **Goal:** the second and third flags, in the same shape as B7.
 - **Depends on:** B5, B14 (the clock-in inputs, channel audiences and confidential files it reads).
 - **Touches:** two new modules under `pipeline/canopy/flags/`.
-- **Interface:** `run(business_id: str) -> int` in each, run by `canopy flag`.
+- **Interface:** `find()` (pure) and `run(business_id, *, client=None, dry_run=False) -> FlagResult` in each, run by `canopy flag`; shared `canopy/flags/store.py` for loading and rebuilding flags in place. Spec: [B8-flags.md](specs/B8-flags.md).
 - **Done when:** the same checks as B7 pass; `unfollowed_commitment` fires on the seed and on the simulator's incident B; `disclosure` fires on the simulator's incident C.
-- **Open:** the rule definitions are summarised in [B14](specs/B14-simulator.md#flag-rules-this-scenario-exercises); their spec settles the details (how a warning is recognised, the 2-day window, how a disclosed value is matched).
+- **Status:** both rules match the simulator's answer key in offline tests. `unfollowed_commitment` fires on the real simulator business only once B5 writes its commitments. The Supabase-backed tests (`test_flags_db.py`) have not yet run against a live stack.
 
 #### B9. Drift check in `canopy verify`
 
@@ -351,6 +351,6 @@ UX sketches four screens in Phase 0: owner's first screen, flag detail, trace an
 - The owner's first screen.
 - Who builds in Lovable.
 - Hosted Supabase project: who creates it, and in which account.
-- ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned. [B6](specs/B6-derived-links.md) settles this for derived links by diffing in place by `(from_event, to_event, kind)`; B7 still has to decide for flags.
+- ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned. [B6](specs/B6-derived-links.md) settles this for derived links by diffing in place by `(from_event, to_event, kind)`; [B8](specs/B8-flags.md) settles it for flags the same way: a flag is matched by `(business, rule, event_ids)`; an unchanged one keeps its id, reviews and pinned head, and a changed summary is updated in place. B7 uses the same store.
 - `agents` and `parties` can still be edited and are outside the chain. Changing a party's kind changes what counts as an outside origin.
 - Anchoring. A database superuser could rewrite the whole chain consistently. Partly addressed 5 Dec: flags, links and reviews pin the head they saw (`v_chain_status.heads_ok`), and `canopy verify --head HASH` checks a head noted outside the database. A superuser can still rewrite the pinned heads too, so only a head kept outside the database is a real anchor. Publishing one per day is the vision.

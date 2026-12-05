@@ -58,7 +58,14 @@ uv run --env-file ../.env canopy link harbour-sim --dry-run   # what would chang
 uv run --env-file ../.env canopy link harbour-sim
 ```
 
-`canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `classify` and `flag` are listed but not built yet; `canopy link --judge` waits on Phase 3.
+Run the flag rules. Each rule rebuilds its own flags in place: unchanged flags keep their id, reviews and pinned head. A rule that isn't built yet is reported and skipped:
+
+```sh
+uv run --env-file ../.env canopy flag harbour-sim --dry-run                 # every rule; reads only
+uv run --env-file ../.env canopy flag harbour-sim --rule disclosure        # one rule (repeatable)
+```
+
+`canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `classify` is listed but not built yet; `canopy link --judge` waits on Phase 3.
 
 Test the database's guarantees (append-only, hash chain, read-only frontend role):
 

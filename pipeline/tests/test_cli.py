@@ -7,6 +7,7 @@ module. test_cli_db.py runs the CLI against a running Supabase.
 import os
 import sys
 import types
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -433,10 +434,79 @@ def test_link_usage_errors_exit_2(link_calls, args):
     assert link_calls["derive"] == []
 
 
+# canopy flag ----------------------------------------------------------------------
+
+@dataclass
+class _FlagResult:
+    rule: str
+    found: int
+    inserted: int
+    updated: int
+    kept: int
+    removed: int
+
+
+@pytest.fixture
+def flag_rules(monkeypatch):
+    """Point the rule registry at fake modules; unsourced_action is not implemented."""
+    seen: dict = {"runs": [], "raise": None}
+
+    def module(name, implemented=True):
+        mod = types.ModuleType(f"fake_{name}")
+
+        def run(business_id, *, client=None, dry_run=False):
+            if not implemented:
+                raise NotImplementedError("Phase 2")
+            seen["runs"].append((name, business_id, dry_run))
+            if seen["raise"]:
+                raise seen["raise"]
+            return _FlagResult(rule=name, found=1, inserted=1, updated=0, kept=0, removed=2)
+        mod.run = run
+        monkeypatch.setitem(sys.modules, f"fake_{name}", mod)
+        return f"fake_{name}"
+
+    monkeypatch.setattr("canopy.flags.RULES", {
+        "unsourced_action": module("unsourced_action", implemented=False),
+        "unfollowed_commitment": module("unfollowed_commitment"),
+        "disclosure": module("disclosure"),
+    })
+    return seen
+
+
+def test_flag_runs_every_rule_and_skips_unbuilt_ones(flag_rules):
+    result = runner.invoke(cli.app, ["flag", "harbour"])
+    assert result.exit_code == 0, result.output
+    assert [r[0] for r in flag_rules["runs"]] == ["unfollowed_commitment", "disclosure"]
+    assert "harbour unsourced_action: not implemented yet, skipped" in result.output
+    assert "harbour disclosure: 1 flag(s) (inserted 1, updated 0, kept 0, removed 2)" in result.output
+
+
+def test_flag_rule_option_and_dry_run(flag_rules):
+    result = runner.invoke(cli.app, ["flag", "harbour", "--rule", "disclosure", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert flag_rules["runs"] == [("disclosure", "harbour", True)]
+    assert "would insert 1, update 0, keep 0, remove 2; dry run, nothing written" in result.output
+
+
+def test_flag_fails_when_nothing_requested_is_built(flag_rules):
+    result = runner.invoke(cli.app, ["flag", "harbour", "--rule", "unsourced_action"])
+    assert result.exit_code == 1
+    assert "none of unsourced_action is implemented yet" in result.stderr
+
+
+def test_flag_unknown_rule_and_errors_exit_1(flag_rules):
+    assert runner.invoke(cli.app, ["flag", "harbour", "--rule", "nope"]).exit_code == 1
+    flag_rules["raise"] = LookupError("unknown business 'nowhere'")
+    result = runner.invoke(cli.app, ["flag", "nowhere", "--rule", "disclosure"])
+    assert result.exit_code == 1
+    assert "unknown business 'nowhere'" in result.stderr
+    assert "Traceback" not in result.output
+
+
 # Placeholders ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("args", [["classify"], ["flag"], ["classify", "harbour"],
-                                  ["flag", "--since", "2026-11-01", "harbour"]])
+@pytest.mark.parametrize("args", [["classify"], ["classify", "harbour"],
+                                  ["classify", "--since", "2026-11-01", "harbour"]])
 def test_placeholders_say_not_implemented(args):
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 1
