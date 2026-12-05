@@ -202,15 +202,16 @@ Write the decision into idea.md and out of "Parked". B8 waits on it.
 
 #### B5. Ontology rules and `canopy classify`
 
+- **Spec:** [B5-ontology-rules.md](specs/B5-ontology-rules.md)
 - **Goal:** assign each event its business action, and mark commitments.
-- **Depends on:** B3.
-- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
-- **Interface:** `classify(span: Span) -> tuple[str | None, bool, str]`, returning (action, is_commitment, rule); `canopy classify <business>` deletes and rebuilds that business's `classifications`.
+- **Depends on:** none for the generic rules and the command (the seed is enough); B2 for the CoffeeBench rule set.
+- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/rules/`, `pipeline/canopy/cli.py`, `pipeline/tests/`, `supabase/seed.sql` (seq 14 becomes `pay`).
+- **Interface:** `classify(span: Span, parties: Mapping[str, str] | None = None) -> tuple[str | None, bool, str]`, returning (action, is_commitment, rule); `canopy classify <business>` rebuilds that business's `classifications`.
 - **Done when:**
   - there is a unit test for each of the 9 actions and one for "only a note can be a commitment";
   - the same span always gets the same result;
   - running the command twice gives the same rows.
-- **Open:** the rule table for CoffeeBench's commands and messages.
+- **Open:** the CoffeeBench rule set (B5b), once B2 produces real spans. See the spec.
 
 #### B6. Derived links
 
