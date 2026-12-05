@@ -4,11 +4,11 @@
 **Companion to:** [roadmap.md](roadmap.md)
 **Terms:** as defined in [GLOSSARY.md](../GLOSSARY.md)
 
-The frontend (`canopy-app`, built in Lovable) reads the Supabase views below, and nothing else. It reads with the anon key, which can select but never write. The Python pipeline in this repo writes all data.
+The frontend (`canopy-app`, built in Lovable) reads the Supabase views below. It reads with the anon key, which can select but never write to a table. Its one write is the `review()` function (below), which adds an owner's decision on a flag or link beside the record. The Python pipeline in this repo writes everything else.
 
-The views are defined in [`supabase/migrations/20261205000002_read_views.sql`](../supabase/migrations/20261205000002_read_views.sql). Any change to a column here needs a new migration and an update to this page in the same commit.
+The views are defined in [`supabase/migrations/20261205000002_read_views.sql`](../supabase/migrations/20261205000002_read_views.sql); `v_flags`, `v_links` and `v_chain_status` gained columns, and `review()` was added, in [`20261205000003_canonical_hash_reviews_heads.sql`](../supabase/migrations/20261205000003_canonical_hash_reviews_heads.sql). Any change to a column here needs a new migration and an update to this page in the same commit.
 
-Until real data is loaded, the seed ([`supabase/seed.sql`](../supabase/seed.sql)) fills every view with data. It describes one fictional café, Harbour Café, which has three agents, five outside parties, 20 events and two flags.
+Until real data is loaded, the seed ([`supabase/seed.sql`](../supabase/seed.sql)) fills every view with data. It describes one fictional café, Harbour Café, which has three agents, five outside parties, 20 events, two open flags, and one judged link the owner has confirmed.
 
 ## Connecting from Lovable
 
@@ -21,6 +21,7 @@ Until real data is loaded, the seed ([`supabase/seed.sql`](../supabase/seed.sql)
 | Screen | Reads | Notes |
 |---|---|---|
 | Owner's first screen | `v_flags`, `v_chain_status`, `v_graph_nodes` | Open flags first. The final design is decided late (see idea.md, Parked) |
+| Flag and link review | `review()` | Mark a flag reviewed or dismissed; confirm or dismiss a link |
 | Flag detail | `v_flags` (one row), `v_links`, `v_trace` | The events a flag rests on, the links around them, and each link's basis |
 | Trace | `v_trace` filtered by `agent_id` | One agent's events in `seq` order |
 | Graph view | `v_graph_nodes`, `v_graph_edges` | Who interacted with whom |
@@ -61,12 +62,14 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `business_id` | text | |
 | `rule` | text | `unsourced_action`, or the second rule (still to be chosen; the seed uses `unfollowed_commitment`) |
 | `summary` | text | One line for a human |
-| `status` | text | `open`, `reviewed` or `dismissed` |
+| `status` | text | `open`, `reviewed` or `dismissed`: the latest review's decision, or `open` if there is none |
 | `created_at` | timestamptz | When the flag was raised |
 | `event_count` | int | |
 | `first_ts`, `last_ts` | timestamptz | Time span of the flagged events |
 | `agent_ids`, `agent_names` | text[] | Agents involved |
 | `events` | jsonb array | The flagged events in order, each with `event_id`, `seq`, `ts`, `agent_id`, `agent_name`, `kind`, `action`, `summary` |
+| `last_review` | jsonb, nullable | The latest review: `decision`, `reason`, `reviewer`, `created_at`, `head_hash`. Null until reviewed |
+| `head_hash` | text | The chain head when the flag was raised |
 
 ### `v_links`: links between events
 
@@ -80,6 +83,9 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `evidence` | uuid[] | Judged links only: the events the judgement rests on |
 | `from_event`, `from_seq`, `from_agent_name`, `from_summary` | | The source end |
 | `to_event`, `to_seq`, `to_agent_name`, `to_summary` | | The target end |
+| `status` | text | `confirmed`, `suggested` or `dismissed`. The latest review's decision; without one, derived links are `confirmed` and judged links `suggested`. **Show a suggested link as a claim, not a fact** |
+| `last_review` | jsonb, nullable | As in `v_flags` |
+| `head_hash` | text | The chain head when the link was written |
 
 ### `v_graph_nodes` and `v_graph_edges`: who interacted with whom
 
@@ -113,5 +119,23 @@ Inputs are drawn from the origin party to the receiving agent. A tool call or pa
 | `ok` | boolean | True if every event's hash and link to the previous event check out |
 | `events_checked` | bigint | |
 | `first_bad_seq` | bigint, nullable | The first event that fails, if any |
+| `head_hash` | text, nullable | The hash of the latest event. Show it in full in the auditor view: anyone who notes it down can later check it with `canopy verify --head` |
+| `heads_ok` | boolean | True if every head pinned by a flag, link or review is still in the chain. False means the log was rewritten and re-chained after they were written |
 
-The database computes the chain and blocks any edit or deletion of events. If `ok` is false, someone changed the record outside the normal path.
+The database computes the chain and blocks any edit or deletion of events. If `ok` is false, someone changed the record outside the normal path. If `ok` is true but `heads_ok` is false, someone changed it and then recomputed every hash after the change.
+
+## `review()`: an owner's decision on a flag or link
+
+```ts
+await supabase.rpc('review', {
+  p_target_kind: 'flag',          // or 'link'
+  p_target_id: flagId,
+  p_decision: 'reviewed',         // flags: 'reviewed' | 'dismissed'; links: 'confirmed' | 'dismissed'
+  p_reason: 'Asked Pip; no catering order exists.',  // required for 'dismissed'
+  p_reviewer: 'dana',
+})
+```
+
+Each call adds a row to `reviews`, which can never be edited or deleted. A later review supersedes an earlier one in `status`, and the earlier one stays on record. The database sets the time and pins the chain head the review saw. It refuses a dismissal without a reason, a decision that doesn't fit the target, or a target that doesn't exist (error codes `23514` and `23503`).
+
+In the prototype `p_reviewer` is self-declared, because the anon key carries no identity. Anyone with the anon key can call `review()`.

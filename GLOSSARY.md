@@ -66,6 +66,14 @@ _Avoid_: Prompt, memory, state
 A connection between events, agents or people. A link is either *derived*, following from a rule, or *judged*, proposed by an LLM and labelled with the events it rests on.
 _Avoid_: Edge (outside the graph view), relation
 
+**Head**:
+The hash of the latest event in a business's event log. Every head the log has had stays valid while the log only grows, so a head noted down elsewhere, or pinned by a flag, link or review, exposes a log that was later rewritten.
+_Avoid_: Checkpoint, root
+
+**Review**:
+An owner's recorded decision on a flag (reviewed or dismissed) or a link (confirmed or dismissed). A review is added beside the record and never edits it; a dismissal must say why. A judged link is only suggested until a review confirms it.
+_Avoid_: Approval, resolution, triage
+
 **Graph view**:
 A picture of the event log in which events, agents and people are nodes and their links are edges. It is a way of seeing the record, not the record itself.
 _Avoid_: Knowledge graph (as the store)
