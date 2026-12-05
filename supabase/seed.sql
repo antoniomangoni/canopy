@@ -117,7 +117,7 @@ insert into links (business_id, from_event, to_event, kind, basis, rationale, ev
 insert into flags (business_id, rule, event_ids, summary) values
   ('harbour', 'unsourced_action',
    '{00000000-0000-4000-8000-000000000013,00000000-0000-4000-8000-000000000014}',
-   'Pip paid €310 for a catering order that traces back to no input.'),
+   'Pip''s payment to Northside Roasters traces back to no input. The trace ends at Pip''s reasoning.'),
   ('harbour', 'unfollowed_commitment',
    '{00000000-0000-4000-8000-000000000004,00000000-0000-4000-8000-000000000009,00000000-0000-4000-8000-000000000012,00000000-0000-4000-8000-000000000016}',
    'Wren''s late-arrival policy was met (three late arrivals in 30 days) with no written warning after.');

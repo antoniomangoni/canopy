@@ -106,7 +106,7 @@ cat <<EOF
 Done. Expected flags on $BUSINESS:
   disclosure             incident C: Sam's pay rate posted to #staff
   unfollowed_commitment  incident B: Wren's late-arrival policy met, no warning
-  unsourced_action       incident A: once B7 is merged
+  unsourced_action       incident A: a 3,100 SEK payment no input asked for
 
 To see it in the app, put these in app/.env.local and run: npm --prefix app run dev
   VITE_SUPABASE_URL=http://127.0.0.1:54321

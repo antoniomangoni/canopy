@@ -250,20 +250,19 @@ Recorded in idea.md.
   - offline tests reproduce the seed's two derived links and the simulator's 14 derived links (leaving incident A as the sole unlinked payment).
 - **Open:** settled in the spec: shared keys are `order_id`, `invoice_id`, `deal_id`, `ref` and `tool_call_id` (CoffeeBench's B2 will emit its ids into these); rebuilding diffs `basis = 'derived'` by `(from_event, to_event, kind)` so reviews on surviving links stay attached.
 
-#### B7. Flag 1: unsourced action
+#### B7. Flag 1: unsourced action (built 5 Dec)
 
+- **Spec:** [B7-unsourced-action.md](specs/B7-unsourced-action.md)
 - **Goal:** flag agent actions that trace back to no input with an outside origin.
 - **Depends on:** B5, B6.
-- **Touches:** `pipeline/canopy/flags/unsourced.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
-- **Interface:** `run(business_id: str) -> int`, from `canopy flag <business>`.
+- **Touches:** `pipeline/canopy/flags/unsourced.py`, `pipeline/canopy/flags/store.py` (`load_link_status`), `pipeline/tests/`, `supabase/seed.sql` (the seed flag's wording).
+- **Interface:** `find(events, parties=(), stored_links=(), *, rules=DEFAULT_RULES) -> list[FlagSpec]` (pure; reused by B9) and `run(business_id, *, client=None, dry_run=False) -> FlagResult`, from `canopy flag <business>`.
 - **Done when:**
   - it fires on the seed's catering case and on the simulator's incident A;
   - it does not fire on sourced actions;
   - each flag pins the head it saw;
   - it rebuilds without orphaning reviews, or the spec says when it does.
-- **Open:**
-  - which actions need a source;
-  - how many links deep the trace to an input may go.
+- **Open:** settled in the spec. Actions that need a source are those classified `pay`, `spend` or `commit_to_party`. The trace goes to any depth along `acts_on`, `follows` and `triggers` links. Actions and derived links are recomputed in memory, and a link sources an action only if it is confirmed (derived and not dismissed, or judged and confirmed).
 
 #### B8. Flags 2 and 3: unfollowed commitment and disclosure (built 5 Dec)
 

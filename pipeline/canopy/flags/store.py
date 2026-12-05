@@ -70,6 +70,16 @@ def load_commitments(client, business_id: str) -> set[str]:
     return {str(r["event_id"]) for r in rows}
 
 
+def load_link_status(client, business_id: str) -> list[dict]:
+    """The business's links with their review status (v_links): from_event,
+    to_event, kind, basis, status."""
+    from canopy.verify import _all
+
+    return _all(lambda a, b: client.table("v_links")
+                .select("from_event,to_event,kind,basis,status")
+                .eq("business_id", business_id).order("link_id").range(a, b))
+
+
 # Planning (pure) ------------------------------------------------------------------
 
 def _key(event_ids: Iterable) -> tuple[str, ...]:

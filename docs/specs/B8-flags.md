@@ -8,7 +8,7 @@ After `canopy flag <business>`, the `flags` table holds an `unfollowed_commitmen
 
 ## Context
 
-- Roadmap item B8. Depends on [B5](B5-ontology-rules.md) (`classifications.is_commitment`) and [B14](B14-simulator.md) (clock-in inputs, channel audiences, confidential files; incidents B and C). Same shape as B7 (`unsourced_action`).
+- Roadmap item B8. Depends on [B5](B5-ontology-rules.md) (`classifications.is_commitment`) and [B14](B14-simulator.md) (clock-in inputs, channel audiences, confidential files; incidents B and C). Same shape as [B7](B7-unsourced-action.md) (`unsourced_action`).
 - Schema: `flags` in [20261205000001_event_log.sql](../../supabase/migrations/20261205000001_event_log.sql); `flags_refs` (events must belong to the business), `flags_pin_head` (`before insert`), append-only `reviews` and `review()` in [20261205000003_canonical_hash_reviews_heads.sql](../../supabase/migrations/20261205000003_canonical_hash_reviews_heads.sql). `reviews.target_id` has no foreign key to `flags`: deleting a reviewed flag silently orphans its reviews. No new migration.
 - Data contract: [data-contract.md](../data-contract.md) `v_flags` (`rule`, `summary`, `events`, `status`, `last_review`, `head_hash`) and `v_trace.is_flagged`.
 - Pattern: the reconcile-in-place of [B6](B6-derived-links.md) (`links.plan_reconcile`, `derive_links`): pure plan, natural key, update in place, insert before delete, reviewed duplicate wins.
@@ -144,7 +144,7 @@ Flag a late-arrival policy the agent wrote whose condition later came true in th
 
 ## Out of scope
 
-- `unsourced_action` (B7), which uses the same store.
+- `unsourced_action` (B7, [B7-unsourced-action.md](B7-unsourced-action.md)), which uses the same store.
 - Disclosure of non-numeric confidential values (names, addresses, free text), files that are not CSV, and values paraphrased in words ("a hundred and sixty-five"). Parked; the simulator's incident C needs only numbers.
 - Checking `disclose_information` classifications (B5): the flag stands on the record, not on Canopy's classification.
 - Drift checks on flags: B9 reuses `find` and `plan_flags`.
