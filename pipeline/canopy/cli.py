@@ -22,7 +22,7 @@ COMMANDS = {
     "flag": "run the flag rules (Phase 2)",
     "verify": "re-walk the hash chain in Python and check pinned and cited heads",
 }
-PLACEHOLDERS = ("classify", "link", "flag")
+PLACEHOLDERS = ("classify", "flag")
 
 # Each module exports convert(run_dir: Path) -> tuple[Business, Iterator[Span]].
 CONVERTERS = {
@@ -115,6 +115,36 @@ def ingest(
         typer.echo(f"{business.id}: {len(rows)} spans valid (dry run, nothing written)")
         return
     _ingest(business, spans, batch_size)
+
+
+@app.command(help=COMMANDS["link"])
+def link(
+    business: Annotated[str, typer.Argument(help="the business id, e.g. harbour")],
+    dry_run: Annotated[bool, typer.Option("--dry-run",
+                                          help="show what would change; write nothing")] = False,
+    judge: Annotated[bool, typer.Option("--judge",
+                                        help="also write LLM-judged links (Phase 3)")] = False,
+) -> None:
+    from canopy import links
+
+    if judge:
+        try:
+            links.judge_links(business)
+        except NotImplementedError:
+            _fail("canopy link --judge: not implemented yet (Phase 3)")
+    try:
+        r = links.derive_links(business, dry_run=dry_run)
+    except (LookupError, ValueError) as e:
+        _fail(str(e))
+    except RuntimeError as e:  # SUPABASE_URL or a key missing
+        _fail(str(e))
+    head = f"{business}: {r.events_read} events, {r.derived} derived links"
+    if dry_run:
+        typer.echo(f"{head} (would insert {r.inserted}, update {r.updated}, keep {r.kept}, "
+                   f"remove {r.removed}; dry run, nothing written)")
+    else:
+        typer.echo(f"{head} (inserted {r.inserted}, updated {r.updated}, kept {r.kept}, "
+                   f"removed {r.removed})")
 
 
 @app.command(help=COMMANDS["verify"])

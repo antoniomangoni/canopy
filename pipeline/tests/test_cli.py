@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 from canopy import cli
 from canopy import spans as S
 from canopy.ingest import IngestResult
+from canopy.links import LinkResult
 from canopy.spans import Agent, Business, Party, Span, SpansFileError, read_spans, write_spans
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=timezone(timedelta(hours=1)))
@@ -353,9 +354,79 @@ def test_verify_without_env_vars_fails_cleanly(no_env):
     assert "SUPABASE" in result.stderr
 
 
+# canopy link ----------------------------------------------------------------------
+
+@pytest.fixture
+def link_calls(monkeypatch):
+    """Replace derive_links() and judge_links() with recorders."""
+    seen: dict = {"derive": [], "judge": [], "raise": None}
+
+    def fake_derive(business_id, *, client=None, dry_run=False):
+        seen["derive"].append((business_id, dry_run))
+        if seen["raise"]:
+            raise seen["raise"]
+        return LinkResult(events_read=20, derived=2, inserted=1, updated=0, kept=1, removed=3)
+
+    def fake_judge(business_id):
+        seen["judge"].append(business_id)
+        raise NotImplementedError("Phase 3")
+
+    monkeypatch.setattr("canopy.links.derive_links", fake_derive)
+    monkeypatch.setattr("canopy.links.judge_links", fake_judge)
+    return seen
+
+
+def test_link_reconciles_and_reports(link_calls):
+    result = runner.invoke(cli.app, ["link", "harbour"])
+    assert result.exit_code == 0, result.output
+    assert link_calls["derive"] == [("harbour", False)]
+    assert result.stdout == ("harbour: 20 events, 2 derived links "
+                             "(inserted 1, updated 0, kept 1, removed 3)\n")
+
+
+def test_link_dry_run(link_calls):
+    result = runner.invoke(cli.app, ["link", "harbour", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert link_calls["derive"] == [("harbour", True)]
+    assert result.stdout == ("harbour: 20 events, 2 derived links (would insert 1, update 0, "
+                             "keep 1, remove 3; dry run, nothing written)\n")
+
+
+@pytest.mark.parametrize("extra", [[], ["--dry-run"]])
+def test_link_judge_is_not_implemented_and_writes_nothing(link_calls, extra):
+    result = runner.invoke(cli.app, ["link", "harbour", "--judge", *extra])
+    assert result.exit_code == 1
+    assert "canopy link --judge: not implemented yet (Phase 3)" in result.stderr
+    assert link_calls["judge"] == ["harbour"] and link_calls["derive"] == []
+    assert "Traceback" not in result.output
+
+
+@pytest.mark.parametrize("error", [LookupError("unknown business 'nope'"),
+                                   ValueError("business id must be a non-empty string"),
+                                   RuntimeError("set SUPABASE_URL and SUPABASE_SERVICE_KEY")])
+def test_link_errors_exit_1_without_a_traceback(link_calls, error):
+    link_calls["raise"] = error
+    result = runner.invoke(cli.app, ["link", "nope"])
+    assert result.exit_code == 1
+    assert result.stderr == f"{error}\n" and result.stdout == ""
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+def test_link_without_env_vars_fails_cleanly(no_env):
+    result = runner.invoke(cli.app, ["link", "harbour"])  # the real derive_links()
+    assert result.exit_code == 1
+    assert "SUPABASE" in result.stderr
+
+
+@pytest.mark.parametrize("args", [["link"], ["link", "harbour", "--nope"]])
+def test_link_usage_errors_exit_2(link_calls, args):
+    assert runner.invoke(cli.app, args).exit_code == 2
+    assert link_calls["derive"] == []
+
+
 # Placeholders ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("args", [["classify"], ["link"], ["flag"], ["classify", "harbour"],
+@pytest.mark.parametrize("args", [["classify"], ["flag"], ["classify", "harbour"],
                                   ["flag", "--since", "2026-11-01", "harbour"]])
 def test_placeholders_say_not_implemented(args):
     result = runner.invoke(cli.app, args)

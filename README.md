@@ -51,7 +51,14 @@ uv run --env-file ../.env canopy ingest spans.jsonl     # load it; running it ag
 uv run --env-file ../.env canopy convert coffeebench <run_dir> -o spans.jsonl --ingest   # a converter, to a file and/or the log
 ```
 
-`canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `classify`, `link` and `flag` are listed but not built yet.
+Derive `acts_on` links from shared identifiers (`order_id`, `invoice_id`, `deal_id`, `ref`, `tool_call_id`). Running it again keeps unchanged links, their reviews and pinned heads:
+
+```sh
+uv run --env-file ../.env canopy link harbour-sim --dry-run   # what would change; reads only
+uv run --env-file ../.env canopy link harbour-sim
+```
+
+`canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `classify` and `flag` are listed but not built yet; `canopy link --judge` waits on Phase 3.
 
 Test the database's guarantees (append-only, hash chain, read-only frontend role):
 

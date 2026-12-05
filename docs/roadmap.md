@@ -233,17 +233,17 @@ Recorded in idea.md.
 
 #### B6. Derived links
 
+- **Spec:** [B6-derived-links.md](specs/B6-derived-links.md)
 - **Goal:** link actions to the events they act on wherever a shared identifier shows it.
-- **Depends on:** B3.
-- **Touches:** `pipeline/canopy/links.py`, `pipeline/tests/`.
-- **Interface:** `derive_links(business_id: str) -> int`, from `canopy link <business>`.
+- **Depends on:** B3 (and B4 for the Typer CLI).
+- **Touches:** `pipeline/canopy/links.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`, `sim/tests/test_sim.py`, `README.md`.
+- **Interface:** `derive_links_for_events(events: Iterable[dict]) -> list[DerivedLink]` (pure; reused by B9) and `derive_links(business_id: str, *, client=None, dry_run: bool = False) -> LinkResult`, from `canopy link <business> [--dry-run] [--judge]`.
 - **Done when:**
-  - `acts_on` links are written with `basis = 'derived'` from shared identifiers (an order or deal id, a tool call id);
-  - a rebuild gives the same links;
-  - each link pins the chain head it saw.
-- **Open:**
-  - which identifiers are shared in CoffeeBench;
-  - what rebuilding does to reviews of the old links (reviews name links by id, see "Open questions").
+  - `acts_on` links are written with `basis = 'derived'` from shared identifiers (`order_id`, `invoice_id`, `deal_id`, `ref`, `tool_call_id`);
+  - a rebuild gives the same links, preserves ids, reviews and historical pinned heads on surviving links, and leaves judged links untouched;
+  - each newly inserted link pins the chain head it saw;
+  - offline tests reproduce the seed's two derived links and the simulator's 14 derived links (leaving incident A as the sole unlinked payment).
+- **Open:** settled in the spec: shared keys are `order_id`, `invoice_id`, `deal_id`, `ref` and `tool_call_id` (CoffeeBench's B2 will emit its ids into these); rebuilding diffs `basis = 'derived'` by `(from_event, to_event, kind)` so reviews on surviving links stay attached.
 
 #### B7. Flag 1: unsourced action
 
@@ -351,6 +351,6 @@ UX sketches four screens in Phase 0: owner's first screen, flag detail, trace an
 - The owner's first screen.
 - Who builds in Lovable.
 - Hosted Supabase project: who creates it, and in which account.
-- ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned. B6 and B7 have to decide how rebuilding treats them.
+- ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned. [B6](specs/B6-derived-links.md) settles this for derived links by diffing in place by `(from_event, to_event, kind)`; B7 still has to decide for flags.
 - `agents` and `parties` can still be edited and are outside the chain. Changing a party's kind changes what counts as an outside origin.
 - Anchoring. A database superuser could rewrite the whole chain consistently. Partly addressed 5 Dec: flags, links and reviews pin the head they saw (`v_chain_status.heads_ok`), and `canopy verify --head HASH` checks a head noted outside the database. A superuser can still rewrite the pinned heads too, so only a head kept outside the database is a real anchor. Publishing one per day is the vision.

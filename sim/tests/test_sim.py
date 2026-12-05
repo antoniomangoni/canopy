@@ -203,6 +203,39 @@ def test_incident_a_is_the_only_payment_without_a_ref(week):
     assert orders and all("ref" in _payload(s) for s in orders)
 
 
+def test_derived_links_source_every_payment_but_incident_a(week):
+    """B6: 14 derived links; incident A is the only payment no input sources."""
+    from canopy.ingest import event_rows
+    from canopy.links import derive_links_for_events
+
+    rows = event_rows(*week)
+    for i, r in enumerate(rows, start=1):
+        r["id"], r["seq"] = f"e{i:03d}", i
+    by_id = {r["id"]: r for r in rows}
+    links = derive_links_for_events(rows)
+    assert len(links) == 14
+    sources: dict[str, set[str]] = {}
+    for link in links:
+        sources.setdefault(link.to_event, set()).add(link.from_event)
+        assert by_id[link.from_event]["kind"] == "input"  # every anchor here is an outside input
+
+    money = [r for r in rows if r["kind"] == "money"]
+    unlinked = [r for r in money if r["id"] not in sources]
+    assert len(unlinked) == 1
+    (a,) = unlinked
+    assert a["to_party_id"] == "northside" and a["payload"]["amount_sek"] == 3100
+
+    (kvarn_pay,) = [r for r in money if r["to_party_id"] == "kvarn"]
+    anchors = [by_id[s]["payload"] for s in sources[kvarn_pay["id"]]]
+    assert len(anchors) == 2
+    assert any(p.get("ref") == "OWN-2" for p in anchors)
+    assert any(p.get("invoice_id") == "KV-311" for p in anchors)
+
+    orders = [r for r in rows if r["payload"].get("tool") == "send_email"
+              and r["to_party_id"] in ("kvarn", "northside")]
+    assert orders and all(r["id"] in sources for r in orders)
+
+
 def test_incident_b_policy_then_three_late_clock_ins_and_no_warning(week):
     _, spans = week
     policies = [s for s in _kind(spans, "note") if _payload(s)["type"] == "policy"]
