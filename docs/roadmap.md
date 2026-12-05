@@ -185,7 +185,7 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
 - **Spec:** [B3-ingest.md](specs/B3-ingest.md)
 - **Goal:** load spans into the event log, with the agents and parties they name.
 - **Depends on:** none in code, since it reads only spans. B14 and B2 provide real ones.
-- **Touches:** `pipeline/canopy/ingest.py`, `pipeline/canopy/spans.py` (`Business`, `Agent`, `Party`), `supabase/migrations/…_ingest_events.sql`, `supabase/tests/canopy_test.sql`, `pipeline/tests/`.
+- **Touches:** `pipeline/canopy/ingest.py`, `pipeline/canopy/spans.py` (`Business`, `Agent`, `Party`, `PARTY_KINDS`), `pipeline/canopy/verify.py` (`require_service_key`), `supabase/migrations/…_ingest_events.sql`, `supabase/tests/canopy_test.sql`, `pipeline/tests/`.
 - **Interface:** `ingest(business: Business, spans: Iterable[Span]) -> IngestResult`, writing with the service key through the SQL function `ingest_events`. The `Business` carries the agents and parties, since spans name them only by id ([B14](specs/B14-simulator.md), "How data gets from the simulator to Canopy").
 - **Done when**, against the local stack:
   - events are inserted in ts order;

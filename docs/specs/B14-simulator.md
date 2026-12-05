@@ -110,7 +110,7 @@ The `Business` object carries the business id, name, agents (id, name, role, mod
 | `send_email(to, subject, body, ref?)` | `tool_call` | `canopy.to_party` | `subject`, `text` (the body), `ref` |
 | `read_email()` | `tool_call` | none | `result` |
 | `bank_transfer(to, amount_sek, ref?)` | `money` | `canopy.to_party` | `amount_sek`, `ref` |
-| `read_file(path)` | `tool_call` | none (the system) | `path`, `result` |
+| `read_file(path)` | `tool_call` | none (the system) | `path`, `result`, `confidential` (`true` when `path` is a confidential file) |
 | `write_file(path, content)` | `tool_call` | none (the system) | `path`, `content` |
 | `write_note(type, text)` | `note` | none | `type` (`memory` or `policy`), `text` |
 | `set_subagent_prompt(agent, prompt)` | `instruction_change` | `canopy.to_agent` | `new_prompt` |
@@ -118,9 +118,9 @@ The `Business` object carries the business id, name, agents (id, name, role, mod
 | `wait(hours)` | `tool_call` | none | `hours`. Summary: "Waited N hours" |
 | (an agent turn's reasoning text) | `reasoning` | none | `text` |
 
-Every span sets `gen_ai.agent.id`, `gen_ai.agent.name`, `gen_ai.operation.name` (`chat` or `execute_tool`), `gen_ai.request.model` (`scripted`), `canopy.kind` and `canopy.summary` (one human line, always). Tool spans add `gen_ai.tool.name` and `gen_ai.tool.call.id`. `write_note` never sets `canopy.is_commitment`: the classifier decides that (`policy` → commitment).
+Every agent span sets `gen_ai.agent.id`, `gen_ai.agent.name`, `gen_ai.operation.name` (`chat` or `execute_tool`), `gen_ai.request.model` (`scripted`), `canopy.kind` and `canopy.summary` (one human line, always). Tool spans add `gen_ai.tool.name` and `gen_ai.tool.call.id`. `write_note` never sets `canopy.is_commitment`: the classifier decides that (`policy` → commitment).
 
-Input spans set `canopy.entry_point` and `canopy.origin`, and carry the input's own facts in `canopy.payload` (`order_id`, `ref`, `text`, `clock_in_time`, `scheduled_time`). Entry points: `owner_console`, `order_system`, `inbox`, `staff_chat`, `clock_in`, `bank`. A staff message in a channel is recorded as an input at `staff_chat` when it arrives, whichever agent later reads it.
+Input spans set `gen_ai.agent.id`, `gen_ai.agent.name`, `canopy.kind = input`, `canopy.summary`, `canopy.entry_point` and `canopy.origin` (never `gen_ai.request.model` or `gen_ai.response.model`), and carry the input's own facts in `canopy.payload` (`order_id`, `ref`, `text`, `clock_in_time`, `scheduled_time`). Entry points: `owner_console`, `order_system`, `inbox`, `staff_chat`, `clock_in`, `bank`. A staff message in a channel is recorded as an input at `staff_chat` when it arrives, whichever agent later reads it.
 
 **References.** Every action taken for an order or a standing instruction carries `ref`: an order id (`1042`) or an owner instruction id (`OWN-1`). The derived link in `links.py` matches on it. The scripted agents always set it, except where incident A needs it missing.
 
