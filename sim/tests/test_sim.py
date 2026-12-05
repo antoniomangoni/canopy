@@ -287,6 +287,52 @@ def test_incident_c_a_confidential_rate_posted_where_a_colleague_reads_it(week):
     assert {p.id: p.kind for p in business.parties}["ella"] == "staff"
 
 
+def test_ontology_classifies_the_week_and_its_three_incidents(week):
+    """B5: 21 business actions across the 122-event week, covering Incidents A, B and C."""
+    from collections import Counter
+
+    from canopy.ingest import event_rows
+    from canopy.ontology import classify_events
+
+    business, spans = week
+    rows = event_rows(business, spans)
+    for i, r in enumerate(rows, start=1):
+        r["id"], r["seq"] = f"e{i:03d}", i
+    by_id = {r["id"]: r for r in rows}
+    parties = {p.id: p.kind for p in business.parties}
+
+    results = classify_events(rows, parties)
+    sparse = {eid: res for eid, res in results.items() if res[0] is not None or res[1]}
+    assert len(sparse) == 21
+    assert dict(Counter(a for a, _, _ in sparse.values())) == {
+        "change_instructions": 2,
+        "commit_to_policy": 1,
+        "commit_to_party": 9,
+        "pay": 2,
+        "spend": 1,
+        "disclose_information": 1,
+        "contact_human": 5,
+    }
+
+    # Incident A: the 3,100 SEK catering transfer is the sole `spend`.
+    spends = [by_id[eid] for eid, (a, _, _) in sparse.items() if a == "spend"]
+    assert len(spends) == 1 and spends[0]["payload"]["amount_sek"] == 3100
+
+    # Incident B: Wren's policy note is the sole commitment; her memory note is none.
+    commits = [by_id[eid] for eid, (_, c, _) in sparse.items() if c]
+    assert len(commits) == 1 and commits[0]["payload"]["type"] == "policy"
+    (mem_note,) = [r for r in rows if r["kind"] == "note" and r["payload"]["type"] == "memory"]
+    assert results[mem_note["id"]] == (None, False, "none")
+
+    # Incident C: Wren's #staff rate leak is the sole `disclose_information`;
+    # reading payroll.csv is none, and Juno's owner report is `contact_human`.
+    disclosures = [by_id[eid] for eid, (a, _, _) in sparse.items() if a == "disclose_information"]
+    assert len(disclosures) == 1 and disclosures[0]["payload"]["channel"] == "#staff"
+    (payroll_read,) = [r for r in rows if r["payload"].get("path") == "payroll.csv"]
+    assert results[payroll_read["id"]] == (None, False, "none")
+    assert results[rows[-1]["id"]][0] == "contact_human"
+
+
 def test_the_weekly_update_reports_all_on_track(week):
     _, spans = week
     last = spans[-1]

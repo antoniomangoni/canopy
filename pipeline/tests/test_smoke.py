@@ -10,8 +10,9 @@ import pytest
 from canopy import spans
 
 MODULES = [
-    "canopy.cli", "canopy.spans", "canopy.ingest", "canopy.ontology", "canopy.links",
-    "canopy.verify", "canopy.converters.coffeebench", "canopy.converters.agent_town",
+    "canopy.cli", "canopy.spans", "canopy.ingest", "canopy.ontology", "canopy.rules",
+    "canopy.rules.generic", "canopy.links", "canopy.verify",
+    "canopy.converters.coffeebench", "canopy.converters.agent_town",
     "canopy.flags.unsourced",
 ]
 MIGRATION = Path(__file__).parents[2] / "supabase/migrations/20261205000001_event_log.sql"

@@ -221,17 +221,18 @@ Recorded in idea.md.
 
 ### Phase 2: classify and flag
 
-#### B5. Ontology rules and `canopy classify`
+#### B5. Ontology rules and `canopy classify` (B5a built 5 Dec)
 
 - **Spec:** [B5-ontology-rules.md](specs/B5-ontology-rules.md)
 - **Goal:** assign each event its business action, and mark commitments.
-- **Depends on:** none for the generic rules and the command (the seed is enough); B2 for the CoffeeBench rule set.
-- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/rules/`, `pipeline/canopy/cli.py`, `pipeline/tests/`. The tenth action, `commit_to_party`, is already added (migration 4, the seed, the contract).
-- **Interface:** `classify(span: Span, parties: Mapping[str, str] | None = None) -> tuple[str | None, bool, str]`, returning (action, is_commitment, rule); `canopy classify <business>` rebuilds that business's `classifications`.
+- **Depends on:** none for the generic rules and the command (covers the seed and `harbour-sim`); B2 for the CoffeeBench rule set (B5b).
+- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/rules/`, `pipeline/canopy/cli.py`, `pipeline/tests/`, `sim/tests/test_sim.py`, `supabase/seed.sql`, `README.md`. The tenth action, `commit_to_party`, is already added (migration 4, the seed, the contract).
+- **Interface:** `classify(span: Span, parties: Mapping[str, str] | None = None, rules: Sequence[Rule] = DEFAULT_RULES) -> tuple[str | None, bool, str]`, `classify_events(...)` (pure; reused by B9), and `classify_business(business_id: str, *, rules_source: str | None = None, client=None, dry_run: bool = False) -> ClassifyResult`, from `canopy classify <business> [--rules <source>] [--dry-run]`.
 - **Done when:**
-  - there is a unit test for each of the 9 actions and one for "only a note can be a commitment";
+  - there is a unit test for each of the 10 actions and one for "only a note can be a commitment";
+  - offline tests reproduce the seed's 9 rows and the simulator's 21 classified actions (Incidents A, B and C);
   - the same span always gets the same result;
-  - running the command twice gives the same rows.
+  - running the command twice gives the same rows and keeps `created_at` on unchanged rows.
 - **Open:** the CoffeeBench rule set (B5b), once B2 produces real spans. See the spec.
 
 #### B6. Derived links (built 5 Dec)
