@@ -1,6 +1,6 @@
 # B10. Judged links via an LLM
 
-**Item:** [roadmap.md#b10](../roadmap.md)  **Status:** agreed
+**Item:** [roadmap.md#b10](../roadmap.md)  **Status:** built
 
 ## Goal
 

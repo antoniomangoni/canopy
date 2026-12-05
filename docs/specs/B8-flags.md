@@ -1,6 +1,6 @@
 # B8. Flags 2 and 3: unfollowed commitment and disclosure
 
-**Item:** [roadmap.md#b8](../roadmap.md)  **Status:** agreed
+**Item:** [roadmap.md#b8](../roadmap.md)  **Status:** built
 
 ## Goal
 

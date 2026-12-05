@@ -284,7 +284,8 @@ Recorded in idea.md.
   - judged links are not compared: a model's answer is not a recomputation, and the chain and `head_hash` cover their integrity;
   - identity, not wording: rationales and flag summaries are not compared;
   - flags are recomputed from the recomputed commitments, so drift is reported once, at the layer where it happened;
-  - rules with no `find()` yet (`unsourced_action`) are skipped and named, and hand-written flags of rules outside `RULES` are not compared;
+  - rules with no `find()` are skipped and named, and hand-written flags of rules outside `RULES` are not compared;
+  - rules see the links' review status (`v_links`), as `canopy flag` does, so a confirmed judged link or a dismissed derived one is not reported as drift;
   - on by default; `--no-drift` turns it off. The seed's `harbour` reports no drift.
 
 ### Phase 3: graph and auditor
@@ -314,15 +315,16 @@ Recorded in idea.md.
   - it runs only against the local stack or a disposable copy, never the shared project.
 - **Decided:** a Python subcommand, `canopy tamper`, over direct Postgres (psycopg), refusing any non-local host; dry run unless `--yes`.
 
-#### B12. End-to-end demo script (script built 5 Dec; not yet run on a live stack)
+#### B12. End-to-end demo script (built 5 Dec; run on the local stack 5 Dec)
 
 - **Spec:** [B12-demo-script.md](specs/B12-demo-script.md)
 - **Goal:** one command that builds the demo from nothing.
 - **Depends on:** B4, B5–B8, B11; B10 if judged links are shown.
 - **Touches:** `scripts/demo.sh`, `pipeline/tests/test_demo_script.py`, `README.md`.
-- **Interface:** `scripts/demo.sh [--no-reset] [--tamper]`: reset, `harbour-sim`, classify, link, flag, verify, in that order; `--tamper` ends with `canopy tamper harbour-sim --yes`.
+- **Interface:** `scripts/demo.sh [--no-reset] [--judge] [--tamper]`: reset, `harbour-sim`, classify, link, flag, verify, in that order; `--judge` adds `canopy link harbour-sim --judge` after the derived links; `--tamper` ends with `canopy tamper harbour-sim --yes`.
 - **Done when:** it runs clean from an empty local stack and the app shows the result.
-- **Decided:** no judged links on the simulated week until B10 exists; the seed's `harbour` keeps its hand-written ones. Tamper is opt-in and last, and is skipped with a note while B11 is unmerged.
+- **Decided:** judged links on the simulated week are opt-in (`--judge`), because they cost an API call; the seed's `harbour` keeps its hand-written ones. Tamper is opt-in and last; the script skips it with a note on a branch without B11.
+- **Status:** on 5 Dec, from a reset local stack, the default run exits 0: 122 events, 21 classifications, 14 derived links, the three flags (one per incident), and `canopy verify` ok with no drift. `v_flags` and `v_chain_status` read with the anon key show the same. A `--no-reset` re-run changes nothing. `--tamper` is caught at each stage as B11 says. `--judge` has not been run live yet.
 
 ### Stretch
 

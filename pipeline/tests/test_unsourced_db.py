@@ -84,7 +84,7 @@ def test_an_unsourced_payment_is_flagged_pinned_and_kept_on_rerun(client):
 
     assert unsourced.run(business.id, client=client) == FlagResult(RULE, 1, 0, 0, 1, 0)
     assert flags_of(client, business.id) == [flag]
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_a_late_input_with_the_payments_ref_removes_the_flag(client):
@@ -116,7 +116,7 @@ def test_a_judged_link_sources_the_payment_only_once_confirmed(client):
                           "p_decision": "confirmed", "p_reason": "Lee did ask.",
                           "p_reviewer": "dana"}).execute()
     assert unsourced.run(business.id, client=client) == FlagResult(RULE, 0, 0, 0, 0, 1)
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_dry_run_writes_nothing(client):

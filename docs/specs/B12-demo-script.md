@@ -1,6 +1,6 @@
 # B12. End-to-end demo script
 
-**Item:** [roadmap.md#b12](../roadmap.md)  **Status:** agreed
+**Item:** [roadmap.md#b12](../roadmap.md)  **Status:** built
 
 ## Goal
 

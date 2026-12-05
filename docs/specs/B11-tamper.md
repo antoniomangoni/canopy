@@ -1,6 +1,6 @@
 # B11. Tamper demo
 
-**Item:** [roadmap.md#b11](../roadmap.md)  **Status:** agreed
+**Item:** [roadmap.md#b11](../roadmap.md)  **Status:** built
 
 ## Goal
 

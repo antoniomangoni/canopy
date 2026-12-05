@@ -39,16 +39,20 @@ def week():
     return business.id, rows, parties
 
 
-def build_stored(rows, parties) -> Stored:
-    """What classify, link and flag would have written."""
+def build_stored(rows, parties, link_status=None) -> Stored:
+    """What classify, link and flag would have written. `link_status` is v_links;
+    by default every derived link, unreviewed (so confirmed)."""
     kinds = {p["id"]: p["kind"] for p in parties}
     sparse = {e: r for e, r in classify_events(rows, kinds).items() if r[0] is not None or r[1]}
     commitments = {e for e, r in sparse.items() if r[1]}
     links = derive_links_for_events(rows)
+    if link_status is None:
+        link_status = [{"from_event": l.from_event, "to_event": l.to_event, "kind": l.kind,
+                        "basis": "derived", "status": "confirmed"} for l in links]
     flags = [("disclosure", f) for f in disclosure.find(rows, parties)]
+    flags += [("unsourced_action", f) for f in unsourced.find(rows, parties, link_status)]
     flags += [("unfollowed_commitment", f)
               for f in unfollowed.find(rows, commitments, parties, as_of=AS_OF)]
-    flags += [("unsourced_action", f) for f in unsourced.find(rows, parties)]
     return Stored(
         classifications=[{"event_id": e, "action": a, "is_commitment": c, "rule": r}
                          for e, (a, c, r) in sparse.items()],
@@ -56,6 +60,7 @@ def build_stored(rows, parties) -> Stored:
                         "kind": l.kind, "rationale": l.rationale} for i, l in enumerate(links)],
         flags=[{"id": f"f{i}", "rule": rule, "event_ids": list(f.event_ids), "summary": f.summary}
                for i, (rule, f) in enumerate(flags)],
+        link_status=link_status,
     )
 
 
@@ -245,6 +250,7 @@ def fake(week, stored):
         "links": [{**l, "basis": "derived"} for l in stored.derived_links],
         "flags": stored.flags,
         "reviews": [],
+        "v_links": stored.link_status,
     }
     for t in ("links", "flags"):
         for r in tables[t]:
@@ -271,3 +277,19 @@ def test_verify_with_drift_checks_the_derived_tables(fake, monkeypatch):
     client.tables["classifications"].pop()
     report = verify_mod.verify(b, client=client)
     assert "drift_classification" in rules_of(report.problems)
+
+
+def test_a_confirmed_judged_link_counts_as_canopy_flag_counted_it(week):
+    """Confirming a judged link that sources incident A's payment removes its
+    unsourced_action flag on the next `canopy flag`; verify must agree, not
+    report the flag as missing."""
+    _, rows, parties = week
+    (pay,) = [r for r in rows if r["kind"] == "money" and r["payload"].get("amount_sek") == 3100]
+    source = next(r for r in rows if r["kind"] == "input" and r.get("origin_party_id")
+                  and r["seq"] < pay["seq"])
+    derived = build_stored(rows, parties).link_status
+    judged = {"from_event": source["id"], "to_event": pay["id"], "kind": "acts_on",
+              "basis": "judged", "status": "confirmed"}
+    stored = build_stored(rows, parties, link_status=[*derived, judged])
+    assert not [f for f in stored.flags if f["rule"] == "unsourced_action"]
+    assert drift(week, stored)[0] == []

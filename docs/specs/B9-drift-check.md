@@ -1,6 +1,6 @@
 # B9. Drift check in `canopy verify`
 
-**Item:** [roadmap.md#b9](../roadmap.md)  **Status:** agreed
+**Item:** [roadmap.md#b9](../roadmap.md)  **Status:** built
 
 ## Goal
 
@@ -18,7 +18,7 @@ canopy verify [--business ID] [--head HASH ...] [--no-drift]
 ```
 
 - `verify(business_id=None, heads=(), client=None, *, drift=True) -> Report`. With `drift=False` it behaves exactly as before.
-- New, pure: `canopy.verify.check_drift(business_id, events, parties, stored) -> tuple[list[dict], dict]`, where `stored` is a `Stored` dataclass (`classifications`, `derived_links`, `flags`) of rows as read from the tables; returns the problems and a summary `{"classifications": n, "derived_links": n, "flags": {rule: n}, "skipped_rules": [...]}` of what was compared. All the I/O stays in `verify()` (a `fetch_stored(client, business_id)` helper).
+- New, pure: `canopy.verify.check_drift(business_id, events, parties, stored) -> tuple[list[dict], dict]`, where `stored` is a `Stored` dataclass (`classifications`, `derived_links`, `flags`, and `link_status`: every link with its review status from `v_links`) of rows as read from the tables; returns the problems and a summary `{"classifications": n, "derived_links": n, "flags": {rule: n}, "skipped_rules": [...]}` of what was compared. All the I/O stays in `verify()` (a `fetch_stored(client, business_id)` helper).
 - Each business entry in `Report.businesses` gains `"drift_checked": bool`.
 - Exit codes are unchanged: 1 when there is any problem, drift included.
 
@@ -36,13 +36,14 @@ For each business, after the chain walk:
 4. **Flags.** For each rule in `RULES`, import its module and call `find()`. Pass the keyword arguments its signature names from `events`, `parties`, `commitment_ids`, `as_of` and `stored_links` (the review status of every link, from `v_links`; B7 traces through it):
    - `commitment_ids` is the commitments recomputed in step 2, not the stored ones, so one bad classification is reported once, as a classification.
    - `as_of` is now, the same as `run()`.
+   - `stored_links` is the same `v_links` rows `canopy flag` reads. `unsourced_action` follows a confirmed judged link and not a dismissed derived one, so without them verify would report drift after any such review.
 
    Then compare the stored flags of that rule by their sorted `event_ids`: `drift_flag` "<rule>: missing flag on seq a, b, c" or "unexpected". The summary is not compared, because it is wording and the store updates it in place.
 
    A rule whose module can't be imported, has no `find`, or raises `NotImplementedError` is skipped and named in `skipped_rules`, and its stored flags are not compared. Stored flags whose rule is not in `RULES` (hand-written ones) are not compared either.
 5. **Errors:** if a recompute raises `ValueError` (a malformed payload), report one `drift_error` problem for that layer and carry on.
 
-The CLI prints the problems as it does now. After each business line it prints one more line when drift was checked: `  drift: N classifications, N derived links, N flags compared (skipped: unsourced_action)`.
+The CLI prints the problems as it does now. After each business line it prints one more line when drift was checked: `  drift: N classifications, N derived links, N flags compared (skipped: <rules>)`, the parenthesis only when a rule was skipped.
 
 ## Decisions
 
