@@ -19,7 +19,7 @@ harbour_sim = pytest.importorskip("harbour_sim")
 
 from canopy import verify as verify_mod  # noqa: E402
 from canopy.flags import RULES  # noqa: E402
-from canopy.flags import disclosure, unfollowed  # noqa: E402
+from canopy.flags import disclosure, unfollowed, unsourced  # noqa: E402
 from canopy.ingest import event_rows  # noqa: E402
 from canopy.links import derive_links_for_events  # noqa: E402
 from canopy.ontology import classify_events  # noqa: E402
@@ -48,6 +48,7 @@ def build_stored(rows, parties) -> Stored:
     flags = [("disclosure", f) for f in disclosure.find(rows, parties)]
     flags += [("unfollowed_commitment", f)
               for f in unfollowed.find(rows, commitments, parties, as_of=AS_OF)]
+    flags += [("unsourced_action", f) for f in unsourced.find(rows, parties)]
     return Stored(
         classifications=[{"event_id": e, "action": a, "is_commitment": c, "rule": r}
                          for e, (a, c, r) in sparse.items()],
@@ -78,8 +79,8 @@ def test_an_unchanged_store_reports_nothing(week, stored):
     assert problems == []
     assert summary["classifications"] == len(stored.classifications) > 0
     assert summary["derived_links"] == len(stored.derived_links) > 0
-    assert summary["flags"] == {"unfollowed_commitment": 1, "disclosure": 1}
-    assert summary["skipped_rules"] == ["unsourced_action"]   # B7 has no find() yet
+    assert summary["flags"] == {"unfollowed_commitment": 1, "disclosure": 1, "unsourced_action": 1}
+    assert summary["skipped_rules"] == []
 
 
 def test_payload_text_rows_give_the_same_answer(week, stored):
@@ -165,8 +166,8 @@ def test_unimplemented_and_missing_rules_are_skipped(week, stored, monkeypatch):
     stored.flags.append({"id": "g", "rule": "ghost", "event_ids": ["b"]})
     problems, summary = drift(week, stored, rules=rules)
     assert problems == []
-    assert summary["skipped_rules"] == ["unsourced_action", "stub", "ghost"]
-    assert set(summary["flags"]) == {"unfollowed_commitment", "disclosure"}
+    assert summary["skipped_rules"] == ["stub", "ghost"]
+    assert set(summary["flags"]) == {"unfollowed_commitment", "disclosure", "unsourced_action"}
 
 
 def test_a_malformed_payload_is_a_drift_error(week, stored):

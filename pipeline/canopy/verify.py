@@ -172,6 +172,9 @@ class Stored:
     classifications: list[dict] = field(default_factory=list)  # event_id, action, is_commitment, rule
     derived_links: list[dict] = field(default_factory=list)    # id, from_event, to_event, kind
     flags: list[dict] = field(default_factory=list)            # id, rule, event_ids
+    # Review status of every link (v_links: from_event, to_event, kind, basis,
+    # status): a person's decision, not derived, so rules that trace links read it.
+    link_status: list[dict] = field(default_factory=list)
 
 
 def _cls_text(c: tuple) -> str:
@@ -264,7 +267,8 @@ def check_drift(business_id: str, events: list[dict], parties: list[dict],
     # Flags, rule by rule, by their sorted event_ids; the summary is wording.
     # Commitments are the recomputed ones, so a bad classification is reported once.
     available = {"events": events, "parties": parties,
-                 "commitment_ids": commitment_ids, "as_of": as_of}
+                 "commitment_ids": commitment_ids, "as_of": as_of,
+                 "stored_links": stored.link_status}
     for rule, module_path in rules.items():
         try:
             find = importlib.import_module(module_path).find
@@ -343,7 +347,9 @@ def fetch_parties(client, business_id: str) -> list[dict]:
 
 
 def fetch_stored(client, business_id: str) -> Stored:
-    """The business's stored classifications, derived links and flags."""
+    """The business's stored classifications, derived links, flags and link review status."""
+    from canopy.flags.store import load_link_status
+
     return Stored(
         classifications=_all(lambda a, b: client.table("classifications")
                              .select("event_id,action,is_commitment,rule")
@@ -353,6 +359,7 @@ def fetch_stored(client, business_id: str) -> Stored:
                            .order("id").range(a, b)),
         flags=_all(lambda a, b: client.table("flags").select("id,rule,event_ids")
                    .eq("business_id", business_id).order("id").range(a, b)),
+        link_status=load_link_status(client, business_id),
     )
 
 

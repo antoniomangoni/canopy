@@ -33,7 +33,7 @@ For each business, after the chain walk:
    - "unexpected: stored X" for a stored row the rules don't produce.
    `seq` is the event's seq.
 3. **Derived links.** Recompute with `derive_links_for_events(events)` and compare on `(from_event, to_event, kind)`: `drift_link` "missing" or "unexpected", with the `to_event`'s seq. The rationale is not compared, because it is wording. Judged links are not compared at all: they are not deterministic (B10).
-4. **Flags.** For each rule in `RULES`, import its module and call `find()`. Pass the keyword arguments its signature names from `events`, `parties`, `commitment_ids` and `as_of`:
+4. **Flags.** For each rule in `RULES`, import its module and call `find()`. Pass the keyword arguments its signature names from `events`, `parties`, `commitment_ids`, `as_of` and `stored_links` (the review status of every link, from `v_links`; B7 traces through it):
    - `commitment_ids` is the commitments recomputed in step 2, not the stored ones, so one bad classification is reported once, as a classification.
    - `as_of` is now, the same as `run()`.
 
