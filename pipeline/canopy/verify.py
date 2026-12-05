@@ -9,11 +9,17 @@ passes the walk, but loses the heads that were cited before the rewrite.
 
 Problems are returned as a list, each naming the business, the seq and the rule
 that failed. Nothing is raised for a broken record.
+
+The drift check (docs/specs/B9-drift-check.md) then recomputes the derived
+tables (classifications, derived links, flags) from the events in memory and
+reports every stored row that differs.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib
+import inspect
 import json
 import os
 from dataclasses import dataclass, field
@@ -158,6 +164,138 @@ def check_heads(business_id: str, hashes: Iterable[str], pinned: Iterable[dict],
     return problems
 
 
+# Drift (no I/O) ------------------------------------------------------------------
+
+@dataclass
+class Stored:
+    """A business's derived rows as read from the tables."""
+    classifications: list[dict] = field(default_factory=list)  # event_id, action, is_commitment, rule
+    derived_links: list[dict] = field(default_factory=list)    # id, from_event, to_event, kind
+    flags: list[dict] = field(default_factory=list)            # id, rule, event_ids
+
+
+def _cls_text(c: tuple) -> str:
+    action, is_commitment, rule = c
+    return f"{action or 'no action'}{', commitment' if is_commitment else ''} ({rule})"
+
+
+def _find_kwargs(find, available: dict) -> dict | None:
+    """The keyword arguments find() names from `available`, or None if it needs
+    one that is unavailable (None)."""
+    kwargs = {}
+    for name, param in inspect.signature(find).parameters.items():
+        if name in available:
+            if available[name] is None:
+                return None
+            kwargs[name] = available[name]
+        elif param.default is inspect.Parameter.empty and param.kind not in (
+                param.VAR_POSITIONAL, param.VAR_KEYWORD):
+            return None
+    return kwargs
+
+
+def check_drift(business_id: str, events: list[dict], parties: list[dict],
+                stored: Stored, *, as_of: datetime | None = None,
+                rules: dict[str, str] | None = None) -> tuple[list[dict], dict]:
+    """Recompute classifications, derived links and flags from `events` (seq
+    order, each with `payload` or `payload_text`) the way classify, link and
+    flag would, and compare them with `stored`. Returns the problems and a
+    summary of what was compared. `rules` defaults to canopy.flags.RULES."""
+    from canopy.links import derive_links_for_events
+    from canopy.ontology import classify_events
+
+    if rules is None:
+        from canopy.flags import RULES as rules
+    as_of = as_of or datetime.now(timezone.utc)
+    seq_of = {str(e["id"]): e["seq"] for e in events}
+    problems: list[dict] = []
+    summary: dict = {"classifications": 0, "derived_links": 0, "flags": {}, "skipped_rules": []}
+
+    def by_seq(event_id: str):
+        return (seq_of.get(event_id, 0), event_id)
+
+    def seq_text(event_id: str) -> str:
+        return str(seq_of.get(event_id, event_id))
+
+    def err(layer: str, e: Exception) -> None:
+        problems.append(_problem(business_id, None, "drift_error", f"{layer}: {e}"))
+
+    # Classifications: only the sparse rows classify_business stores.
+    commitment_ids: set[str] | None = None
+    try:
+        kinds = {p["id"]: p["kind"] for p in parties}
+        recomputed = {str(eid): res for eid, res in classify_events(events, kinds).items()
+                      if res[0] is not None or res[1]}
+    except ValueError as e:
+        err("classifications", e)
+    else:
+        commitment_ids = {eid for eid, res in recomputed.items() if res[1]}
+        have = {str(r["event_id"]): (r["action"], bool(r["is_commitment"]), r["rule"])
+                for r in stored.classifications}
+        for eid in sorted(set(recomputed) | set(have), key=by_seq):
+            want, got = recomputed.get(eid), have.get(eid)
+            if want == got:
+                continue
+            if got is None:
+                detail = f"missing: recomputed {_cls_text(want)}"
+            elif want is None:
+                detail = f"unexpected: stored {_cls_text(got)}"
+            else:
+                detail = f"stored {_cls_text(got)}, recomputed {_cls_text(want)}"
+            problems.append(_problem(business_id, seq_of.get(eid), "drift_classification", detail))
+        summary["classifications"] = len(recomputed)
+
+    # Derived links, by (from_event, to_event, kind); the rationale is wording.
+    try:
+        want_links = {(l.from_event, l.to_event, l.kind) for l in derive_links_for_events(events)}
+    except ValueError as e:
+        err("derived links", e)
+    else:
+        have_links = {(str(r["from_event"]), str(r["to_event"]), r["kind"])
+                      for r in stored.derived_links}
+        for state, keys in (("missing", want_links - have_links),
+                            ("unexpected", have_links - want_links)):
+            for f, t, kind in sorted(keys, key=lambda k: (by_seq(k[1]), by_seq(k[0]), k[2])):
+                problems.append(_problem(business_id, seq_of.get(t), "drift_link",
+                                         f"{state}: {kind} from seq {seq_text(f)} "
+                                         f"to seq {seq_text(t)}"))
+        summary["derived_links"] = len(want_links)
+
+    # Flags, rule by rule, by their sorted event_ids; the summary is wording.
+    # Commitments are the recomputed ones, so a bad classification is reported once.
+    available = {"events": events, "parties": parties,
+                 "commitment_ids": commitment_ids, "as_of": as_of}
+    for rule, module_path in rules.items():
+        try:
+            find = importlib.import_module(module_path).find
+        except (ImportError, AttributeError):
+            summary["skipped_rules"].append(rule)
+            continue
+        kwargs = _find_kwargs(find, available)
+        if kwargs is None:  # it needs the commitments, and classifying failed
+            summary["skipped_rules"].append(rule)
+            continue
+        try:
+            specs = find(**kwargs)
+        except NotImplementedError:
+            summary["skipped_rules"].append(rule)
+            continue
+        except ValueError as e:
+            err(f"flags {rule}", e)
+            continue
+        want_flags = {tuple(sorted(str(i) for i in s.event_ids)) for s in specs}
+        have_flags = {tuple(sorted(str(i) for i in r["event_ids"]))
+                      for r in stored.flags if r["rule"] == rule}
+        for state, keys in (("missing", want_flags - have_flags),
+                            ("unexpected", have_flags - want_flags)):
+            for ids in sorted(keys):
+                seqs = ", ".join(seq_text(i) for i in sorted(ids, key=by_seq))
+                problems.append(_problem(business_id, None, "drift_flag",
+                                         f"{rule}: {state} flag on seq {seqs}"))
+        summary["flags"][rule] = len(want_flags)
+    return problems, summary
+
+
 # Reading from Supabase ------------------------------------------------------------
 
 def client_from_env(require_service_key: bool = False):
@@ -199,6 +337,42 @@ def fetch_pinned(client, business_id: str) -> list[dict]:
     return pinned
 
 
+def fetch_parties(client, business_id: str) -> list[dict]:
+    return _all(lambda a, b: client.table("parties").select("id,kind,name")
+                .eq("business_id", business_id).order("id").range(a, b))
+
+
+def fetch_stored(client, business_id: str) -> Stored:
+    """The business's stored classifications, derived links and flags."""
+    return Stored(
+        classifications=_all(lambda a, b: client.table("classifications")
+                             .select("event_id,action,is_commitment,rule")
+                             .eq("business_id", business_id).order("event_id").range(a, b)),
+        derived_links=_all(lambda a, b: client.table("links").select("id,from_event,to_event,kind")
+                           .eq("business_id", business_id).eq("basis", "derived")
+                           .order("id").range(a, b)),
+        flags=_all(lambda a, b: client.table("flags").select("id,rule,event_ids")
+                   .eq("business_id", business_id).order("id").range(a, b)),
+    )
+
+
+def _with_payload(rows: list[dict]) -> list[dict]:
+    """Rows with `payload` parsed once from `payload_text`, as the writers read
+    them (flags.store.load_events). A payload that doesn't parse keeps its text,
+    so each recompute reports it as a drift_error."""
+    out = []
+    for row in rows:
+        row = dict(row)
+        if "payload" not in row and isinstance(row.get("payload_text"), str):
+            try:
+                row["payload"] = json.loads(row["payload_text"])
+                del row["payload_text"]
+            except json.JSONDecodeError:
+                pass
+        out.append(row)
+    return out
+
+
 @dataclass
 class Report:
     businesses: list[dict] = field(default_factory=list)
@@ -209,10 +383,12 @@ class Report:
         return not self.problems
 
 
-def verify(business_id: str | None = None, heads: Iterable[str] = (), client=None) -> Report:
+def verify(business_id: str | None = None, heads: Iterable[str] = (), client=None, *,
+           drift: bool = True) -> Report:
     """Re-walk each business's chain in Python, check pinned and cited heads, and
     compare with verify_chain(). A cited head must be in the named business, or
-    in some business when none is named."""
+    in some business when none is named. With drift (the default), also
+    recompute the derived tables and report rows that differ (check_drift)."""
     client = client or client_from_env()
     heads = list(heads)
     if business_id:
@@ -237,9 +413,15 @@ def verify(business_id: str | None = None, heads: Iterable[str] = (), client=Non
             problems.append(_problem(b, first_bad, "disagrees_with_verify_chain",
                                      f"verify_chain says ok={db['ok']}, first_bad_seq="
                                      f"{db['first_bad_seq']}, events_checked={db['events_checked']}"))
+        drift_summary = None
+        if drift:
+            drift_problems, drift_summary = check_drift(
+                b, _with_payload(rows), fetch_parties(client, b), fetch_stored(client, b))
+            problems += drift_problems
         report.businesses.append({
             "business_id": b, "events_checked": len(rows), "first_bad_seq": first_bad,
             "head": rows[-1]["hash"] if rows else None, "agrees_with_verify_chain": agrees,
+            "drift_checked": drift, "drift": drift_summary,
         })
         report.problems += problems
 

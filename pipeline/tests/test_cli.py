@@ -322,13 +322,48 @@ class FakeReport:
 def verify_calls(monkeypatch):
     seen = []
 
-    def fake_verify(business_id=None, heads=(), client=None):
+    def fake_verify(business_id=None, heads=(), client=None, *, drift=True):
         seen.append((business_id, list(heads)))
         return FakeReport(seen_problems[0])
 
     seen_problems = [[]]
     monkeypatch.setattr("canopy.verify.verify", fake_verify)
     return seen, seen_problems
+
+
+@pytest.fixture
+def drift_verify(monkeypatch):
+    """verify() returning one business whose derived tables were checked."""
+    seen = []
+
+    def fake_verify(business_id=None, heads=(), client=None, *, drift=True):
+        seen.append(drift)
+        report = FakeReport([])
+        report.businesses[0].update(drift_checked=drift, drift={
+            "classifications": 9, "derived_links": 2,
+            "flags": {"unfollowed_commitment": 1, "disclosure": 0},
+            "skipped_rules": ["unsourced_action"]} if drift else None)
+        return report
+
+    monkeypatch.setattr("canopy.verify.verify", fake_verify)
+    return seen
+
+
+def test_verify_prints_the_drift_line(drift_verify):
+    result = runner.invoke(cli.app, ["verify"])
+    assert result.exit_code == 0, result.output
+    assert drift_verify == [True]
+    assert result.stdout.splitlines() == [
+        "cafe: 3 events, chain ok, agrees with verify_chain(), head abc",
+        "  drift: 9 classifications, 2 derived links, 1 flags compared (skipped: unsourced_action)",
+        "ok"]
+
+
+def test_verify_no_drift_is_passed_through(drift_verify):
+    result = runner.invoke(cli.app, ["verify", "--no-drift"])
+    assert result.exit_code == 0, result.output
+    assert drift_verify == [False]
+    assert "drift:" not in result.stdout
 
 
 def test_verify_forwards_its_flags_and_reports_ok(verify_calls):
