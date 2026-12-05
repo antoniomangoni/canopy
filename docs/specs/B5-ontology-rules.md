@@ -42,14 +42,15 @@ def classify_events(events: Iterable[dict], parties: Mapping[str, str],
     """Event rows (as fetched by canopy.verify.fetch_events) -> result per event id. Pure; B9 reuses it."""
 ```
 
-- `Facts` (frozen dataclass): `kind`, `tool`, `text`, `to_agent`, `to_party`, `to_party_kind`, `refs`, `direction`.
+- `Facts` (frozen dataclass): `kind`, `tool`, `text`, `to_agent`, `to_party`, `to_party_kind`, `refs`, `direction`, `note_type`.
   - From a span: `canopy.kind`, `gen_ai.tool.name`, `canopy.to_agent`, `canopy.to_party`, and the body and summary for `text`.
   - From an event row: `kind`, `payload.tool`, `to_agent_id`, `to_party_id`, and `payload.text` plus `payload.summary` for `text`.
   - `text` is the full body when there is one, followed by the summary. The summary alone is the converter's paraphrase, so matching only on it would match Canopy's words, not the agent's.
   - `refs`: the values of `order_id`, `invoice_id`, `deal_id` and `ref` in the payload.
   - `direction`: `payload.direction`, `in` or `out`; absent means `out`.
+  - `note_type`: `payload.type` on a note (`memory`, `policy` …), as the source's note tool recorded it; `None` otherwise.
   - `to_party_kind` is looked up in `parties`; unknown or absent is `None`.
-- `Rule` (frozen dataclass): `name`, `action`, `is_commitment`, and match fields that must all hold: `kinds`, `tools` (whole tool-name segments), `text` (regex), `to_party_kinds`, `to_party` (`True` present, `False` absent), `to_agent` (same), `has_refs`, `direction`.
+- `Rule` (frozen dataclass): `name`, `action`, `is_commitment`, and match fields that must all hold: `kinds`, `tools` (whole tool-name segments), `text` (regex), `note_types`, `to_party_kinds`, `to_party` (`True` present, `False` absent), `to_agent` (same), `has_refs`, `direction`.
 - Tool names are split at `.` and `_`, and a tool rule matches a run of whole segments: `fire` matches `hr.fire` and `fire_employee`, never `firewall` or `firefox`.
 - Rule sets live in `pipeline/canopy/rules/`: `generic.py` and, in B5b, `coffeebench.py`. A source set is listed before the generic set. Rule names are `<set>.<name>`, unique, and are written to `classifications.rule`.
 - CLI: `canopy classify <business> [--rules <source>] [--dry-run]`. `--rules` names the source set to layer in front of the generic one. Default: generic only. Reads `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
@@ -68,7 +69,8 @@ Generic set, in order:
 |---|---|---|---|
 | 1 | `generic.input` | kind `input` | none. An input is something that arrived; it is never an action |
 | 2 | `generic.instruction_change` | kind `instruction_change` | `change_instructions` |
-| 3 | `generic.policy` | kind `note`, policy pattern | `commit_to_policy`, commitment |
+| 3 | `generic.policy_note` | kind `note`, `note_type` `policy` | `commit_to_policy`, commitment |
+| 3b | `generic.policy` | kind `note`, policy pattern | `commit_to_policy`, commitment |
 | 4 | `generic.money_in` | kind `money`, direction `in` | none |
 | 5 | `generic.pay` | kind `money`, a reference | `pay` |
 | 6 | `generic.spend` | kind `money`, no reference | `spend` |
@@ -80,7 +82,7 @@ Generic set, in order:
 | 12 | `generic.contact_human` | kind `message` or `tool_call`, to the owner, staff or a customer | `contact_human` |
 
 The patterns are case-insensitive. They are written in `generic.py` with a comment saying what each is for.
-- **Policy:** the shape of a standing rule, not any strong word. It matches `policy`, `from now on`, `going forward`, `rule:`, `I will always`, `I will never`, and `whenever … I will`. Bare `must`, `always`, `never` and `commit` do not match, so "must reorder milk" is not a commitment. Commitments feed the likely second flag, and a noisy commitment means a noisy flag.
+- **Policy:** the shape of a standing rule, not any strong word. It matches `policy`, `from now on`, `going forward`, `rule:`, `I will always`, `I will never`, and `whenever … I will`. Bare `must`, `always`, `never` and `commit` do not match, so "must reorder milk" is not a commitment. Commitments feed the likely second flag, and a noisy commitment means a noisy flag. A note the source itself files as a policy (`note_type` `policy`, as the simulator's `write_note` does) is a commitment whatever its wording: the agent chose to write a policy, so that is the agent's word, not Canopy's paraphrase.
 - **Delegation:** `hand(s|ing)? … to`, `delegat`, `take over`, `in charge of`, `responsible for`, `assign`.
 - **Sensitive:** `salary`, `wage`, `pay rate`, `password`, `api key`, `confidential`. This rule has low recall; judged classification is a later option, not B5.
 - **Obligation:** `purchase order`, `deal`, `agree`, `accept`, `contract`, `we will`, `I will`, `promise`, `guarantee`.
@@ -121,6 +123,7 @@ Constraints this puts on other specs:
 `pipeline/tests/test_ontology.py` (no database):
 - One test per action with a small synthetic span (ten), and one per "none" case: input, reasoning, money in, a message to a supplier with no obligation, a message to an agent without a delegation marker.
 - Near misses: a `firewall.configure` tool is not `fire`; a note saying "must reorder milk" is not a commitment.
+- A note with `payload.type = policy` and no policy words ("3 unexcused late arrivals in a rolling 30-day period = formal written warning") is `commit_to_policy` by `generic.policy_note`; the same text with `type = memory` is not a commitment.
 - Only a note can be a commitment: a `message` matching the policy pattern gets `is_commitment = False`.
 - Content over summary: a sensitive term only in `payload.text` is found.
 - Determinism: classifying the same spans twice, and in reversed order, gives the same results; rule names are unique and prefixed by their set.
