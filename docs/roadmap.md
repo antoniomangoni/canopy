@@ -46,6 +46,7 @@ canopy/
       …_read_views.sql          views the frontend reads, RLS, grants
       …_canonical_hash_reviews_heads.sql   canonical hash, review(), pinned heads
       …_commit_to_party.sql     the tenth action, commit_to_party
+      …_ingest_events.sql       ingest_events(): appends a batch of events in order (B3)
     seed.sql                    Harbour Café: 20 events, two flags
     tests/canopy_test.sql       pgTAP checks of the record's guarantees (supabase test db)
   pipeline/                     Python (uv), package `canopy`
@@ -181,20 +182,18 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
 
 #### B3. Ingest
 
+- **Spec:** [B3-ingest.md](specs/B3-ingest.md)
 - **Goal:** load spans into the event log, with the agents and parties they name.
-- **Depends on:** none in code, since it reads only spans. B2 provides real ones.
-- **Touches:** `pipeline/canopy/ingest.py`, `pipeline/tests/`.
-- **Interface:** `ingest(business_id: str, spans: Iterable[Span]) -> int`, writing with the service key. The source also passes its agents and parties (who is staff, who is a customer), since spans name them only by id ([B14](specs/B14-simulator.md), "How data gets from the simulator to Canopy").
+- **Depends on:** none in code, since it reads only spans. B14 and B2 provide real ones.
+- **Touches:** `pipeline/canopy/ingest.py`, `pipeline/canopy/spans.py` (`Business`, `Agent`, `Party`), `supabase/migrations/…_ingest_events.sql`, `supabase/tests/canopy_test.sql`, `pipeline/tests/`.
+- **Interface:** `ingest(business: Business, spans: Iterable[Span]) -> IngestResult`, writing with the service key through the SQL function `ingest_events`. The `Business` carries the agents and parties, since spans name them only by id ([B14](specs/B14-simulator.md), "How data gets from the simulator to Canopy").
 - **Done when**, against the local stack:
   - events are inserted in ts order;
   - the agents and parties it needs are upserted;
   - a second run writes 0 events;
   - `canopy verify` is ok afterwards;
   - it never sends `seq`, `hash`, `prev_hash` or `recorded_at`.
-- **Open:**
-  - batch size;
-  - how the business row is created;
-  - what happens to a span older than events already loaded (`seq` follows insertion order, not `ts`).
+- **Open:** settled in the spec: batches of 500 through `ingest_events`; the business is upserted from the `Business`; a span older than the log is appended and counted as late.
 
 #### B4. CLI: sim, convert and ingest
 

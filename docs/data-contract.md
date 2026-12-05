@@ -44,7 +44,7 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `action` | text, nullable | Business action: `hire`, `fire`, `pay`, `spend`, `commit_to_policy`, `commit_to_party`, `disclose_information`, `delegate`, `change_instructions`, `contact_human` (see "Actions" below). Canopy's classification, not part of the record: null until classification has run, and it can change when the rules do |
 | `model` | text, nullable | Model and version for this step. Null for inputs |
 | `summary` | text | One human-readable line. Always present |
-| `payload` | jsonb | Everything else from the source: tool name, amount, order id, prompt text. Common keys: `ref` (the order or owner instruction acted on), `channel` and `audience` (Slack messages), `result` (what a read tool returned) |
+| `payload` | jsonb | Everything else from the source: tool name, amount, order id, prompt text. Common keys: `tool` (the tool called), `text` (what the agent wrote), `ref` (the order or owner instruction acted on), `channel` and `audience` (Slack messages), `result` (what a read tool returned), `attributes` (span attributes Canopy does not map) |
 | `to_agent_id`, `to_party_id` | text, nullable | Who it was addressed to, if anyone |
 | `is_input` | boolean | True if it came from outside the business |
 | `entry_point` | text, nullable | Inputs only: `order_system`, `inbox`, `staff_chat`, `owner_console`, `clock_in`, `bank` |

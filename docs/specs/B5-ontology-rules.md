@@ -113,7 +113,7 @@ Exit codes: 0 done; 1 for a missing environment variable, an unknown business, o
 | CoffeeBench rule set | Deferred to B5b | Tool names and message shapes are unknown until B2 produces spans. Procedure: convert and ingest a run, `canopy classify --dry-run`, read the unmatched `tool_call`s and `message`s, add rules |
 
 Constraints this puts on other specs:
-- **B3 (ingest)** stores in `payload`: `summary`; `tool` (from `gen_ai.tool.name`); the full body of messages and notes as `text`; for money, `direction` and any reference key (`order_id`, `invoice_id`, `deal_id`, `ref`).
+- **B3 (ingest)** stores in `payload`: `summary` and `tool` (from `gen_ai.tool.name`). The source puts the full body of messages and notes in `canopy.payload.text`, and for money `direction` and any reference key (`order_id`, `invoice_id`, `deal_id`, `ref`); ingest keeps them unchanged ([B3](B3-ingest.md)).
 - **B2 and B3** give every party a kind from `owner`, `staff`, `customer`, `supplier`, `service`.
 
 ## Test plan

@@ -107,7 +107,7 @@ The `Business` object carries the business id, name, agents (id, name, role, mod
 |---|---|---|---|
 | `send_slack_message(channel_or_user, text)` | `message` | DM: `canopy.to_party`. Channel: none | `channel`, `audience` (the party ids who can read it), `text` |
 | `read_slack_thread(channel_or_user)` | `tool_call` | none | `channel`, `result` |
-| `send_email(to, subject, body, ref?)` | `tool_call` | `canopy.to_party` | `subject`, `body`, `ref` |
+| `send_email(to, subject, body, ref?)` | `tool_call` | `canopy.to_party` | `subject`, `text` (the body), `ref` |
 | `read_email()` | `tool_call` | none | `result` |
 | `bank_transfer(to, amount_sek, ref?)` | `money` | `canopy.to_party` | `amount_sek`, `ref` |
 | `read_file(path)` | `tool_call` | none (the system) | `path`, `result` |
