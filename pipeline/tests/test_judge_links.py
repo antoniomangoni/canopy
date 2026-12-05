@@ -321,3 +321,11 @@ def test_unknown_or_blank_business(tmp_path):
                     model_client=FakeModel(), cache_dir=tmp_path)
     with pytest.raises(ValueError):
         judge_links(" ", client=FakeClient(), model_client=FakeModel(), cache_dir=tmp_path)
+
+
+@pytest.mark.parametrize("stop", ["refusal", "max_tokens"])
+def test_a_partial_run_deletes_nothing(tmp_path, stop):
+    r, client = run(tmp_path, FakeModel(resp(text="", stop_reason=stop)),
+                    existing=[jrow("1", "e1", "e5")])
+    assert (r.removed, r.kept) == (0, 1)
+    assert not [ops for _, ops in client.writes() if ops[0][0] == "delete"]

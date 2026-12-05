@@ -686,6 +686,9 @@ def judge_links(business_id: str, *, client=None, model_client=None, dry_run: bo
     at_risk += _duplicate_ids(existing, wanted)
     reviewed = _reviewed_ids(client, business_id, at_risk) if at_risk else set()
     to_insert, to_update, kept, to_delete = plan_judged_reconcile(desired, existing, reviewed)
+    if skipped or stopped:
+        # A partial run hasn't seen every window: a link missing from it is not stale.
+        kept, to_delete = kept + to_delete, []
 
     if not dry_run:
         rows = [{"business_id": business_id, "from_event": d.from_event, "to_event": d.to_event,
