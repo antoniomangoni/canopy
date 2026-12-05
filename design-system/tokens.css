@@ -1,0 +1,77 @@
+/* Canopy design tokens · v2.0
+   Light is the default. Dark = [data-theme="dark"] (or add a prefers-color-scheme media query).
+   Values marked "proposed" in DESIGN_SYSTEM.md have not been reviewed by the designer. */
+:root {
+  /* ---- Colour: raw palette ---- */
+  --ink:            #1E1D24;
+  --cream:          #FBF8F4;
+  --white:          #FFFFFF;
+  --butter:         #F5CF6A;   /* start of the warm ramp */
+  --tangerine:      #F7A24B;   /* needs a look */
+  --coral:          #F2789A;   /* end of the warm ramp, rule broken */
+  --tangerine-text: #9A5200;   /* tangerine used as text (AA on cream) */
+  --flag:           #B8315F;   /* coral used as text, borders, glyphs (AA on cream and white) */
+  --violet:         #5B48C2;   /* confidential: a status, never a flag colour */
+
+  /* ---- Colour: semantic (light) ---- */
+  --bg:             #FBF8F4;
+  --surface:        #FFFFFF;
+  --surface-inset:  #FBF8F4;
+  --line:           #ECE3DA;   /* card borders */
+  --line-strong:    #D9CFC6;   /* node borders, dividers that must be seen */
+  --divider:        #F0E9E1;   /* hairlines inside a card */
+  --text:           #1E1D24;
+  --text-2:         #46444F;   /* body copy */
+  --text-muted:     #6B6975;   /* labels, sub-lines */
+  --edge:           #8F8A8C;   /* normal trace line */
+  --ghost:          #B9B2AC;   /* what should have happened (decorative only) */
+
+  --flag-bg:        #FDEFF3;
+  --flag-border:    #F2B8C9;
+  --look:           #9A5200;
+  --look-bg:        #FFF8EC;
+  --conf:           #5B48C2;
+  --conf-bg:        #EFECFB;
+  --conf-border:    #CEC6F2;
+
+  --path-warm:      linear-gradient(90deg, #F5CF6A, #F7A24B 50%, #F2789A);
+
+  /* ---- Type ---- */
+  --font-sans: "Nunito", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  /* ---- Spacing: 4px base ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px; --space-20: 80px; --space-24: 96px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px; --radius-pill: 999px;
+
+  /* ---- Layout ---- */
+  --page-max: 1440px; --page-pad: 64px; --gutter: 24px;
+  --node-h: 56px; --control-h: 40px; --chip-h: 28px;
+}
+
+[data-theme="dark"] {
+  --bg:             #17161C;   /* proposed */
+  --surface:        #1E1D24;
+  --surface-inset:  #2A2930;
+  --line:           #3A3942;
+  --line-strong:    #4A4952;   /* proposed */
+  --divider:        #2F2E36;   /* proposed */
+  --text:           #F3EEE8;
+  --text-2:         #D4CFD9;   /* proposed */
+  --text-muted:     #A9A5B0;
+  --edge:           #8F8A8C;
+  --ghost:          #5E5A60;   /* proposed */
+
+  --flag:           #FFB3C8;
+  --flag-bg:        #3A2530;
+  --flag-border:    #7A3550;
+  --look:           #F7A24B;
+  --look-bg:        #33271B;   /* proposed */
+  --conf:           #C3B8FF;
+  --conf-bg:        #2C2846;
+  --conf-border:    #5A4E9A;
+}
