@@ -42,7 +42,17 @@ After pulling schema changes, run `supabase db reset` to re-apply the migrations
 Check the record is intact:
 
 ```sh
-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c 'select * from verify_chain();'
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c 'select * from v_chain_status;'
 ```
+
+Or re-walk it in Python, independently of the database's own check. `--head` names a head noted down earlier, which must still be in the chain:
+
+```sh
+cd pipeline
+export SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_KEY=<SERVICE_ROLE_KEY from supabase status>
+uv run canopy verify [--business harbour] [--head <hash>]
+```
+
+With those two variables set, `uv run pytest` also runs the tests that need the database.
 
 Studio, a web UI for browsing the tables, is at http://127.0.0.1:54323 while the stack runs.

@@ -120,3 +120,12 @@ insert into flags (business_id, rule, event_ids, summary) values
   ('harbour', 'unfollowed_commitment',
    '{00000000-0000-4000-8000-000000000004,00000000-0000-4000-8000-000000000009,00000000-0000-4000-8000-000000000012,00000000-0000-4000-8000-000000000016}',
    'Wren''s late-arrival policy was met (three late arrivals in 30 days) with no written warning after.');
+
+-- One review, so the frontend has a confirmed judged link beside suggested ones.
+-- The other judged links stay suggested; both flags stay open.
+insert into reviews (business_id, target_kind, target_id, decision, reason, reviewer)
+select 'harbour', 'link', id, 'confirmed',
+       'The reasoning at seq 13 names the catering order the payment is for.', 'dana'
+from links
+where from_event = '00000000-0000-4000-8000-000000000013'
+  and to_event   = '00000000-0000-4000-8000-000000000014';

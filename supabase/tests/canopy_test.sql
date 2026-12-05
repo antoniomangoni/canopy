@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(16);
+select plan(39);
 
 -- The seed's chain is intact.
 select results_eq(
@@ -39,6 +39,96 @@ select results_eq(
   $$select ok, events_checked from verify_chain('harbour')$$,
   $$values (true, 21::bigint)$$, 'chain still verifies after an append');
 
+-- The canonical hash: no field can shift into its neighbour, and null is not ''.
+select isnt(
+  canopy_event_hash(jsonb_populate_record(null::events,
+    '{"id": "00000000-0000-4000-8000-000000000001", "business_id": "x", "seq": 1, "agent_id": "a",
+      "ts": "2026-01-01Z", "recorded_at": "2026-01-01Z", "kind": "note",
+      "to_agent_id": "a|b", "to_party_id": "c", "payload": {"summary": "s"}}')),
+  canopy_event_hash(jsonb_populate_record(null::events,
+    '{"id": "00000000-0000-4000-8000-000000000001", "business_id": "x", "seq": 1, "agent_id": "a",
+      "ts": "2026-01-01Z", "recorded_at": "2026-01-01Z", "kind": "note",
+      "to_agent_id": "a", "to_party_id": "b|c", "payload": {"summary": "s"}}')),
+  'a pipe in a field no longer collides with a field shift');
+select isnt(
+  canopy_event_hash(jsonb_populate_record(null::events,
+    '{"id": "00000000-0000-4000-8000-000000000001", "business_id": "x", "seq": 1, "agent_id": "a",
+      "ts": "2026-01-01Z", "recorded_at": "2026-01-01Z", "kind": "note", "model": null,
+      "payload": {"summary": "s"}}')),
+  canopy_event_hash(jsonb_populate_record(null::events,
+    '{"id": "00000000-0000-4000-8000-000000000001", "business_id": "x", "seq": 1, "agent_id": "a",
+      "ts": "2026-01-01Z", "recorded_at": "2026-01-01Z", "kind": "note", "model": "",
+      "payload": {"summary": "s"}}')),
+  'a null field and an empty one hash differently');
+
+-- Heads: the seed's flags pinned the head they saw, and it is still in the chain.
+select is((select count(*) from flags
+            where head_hash = (select hash from events where business_id = 'harbour' and seq = 20)),
+          2::bigint, 'the seed flags pinned the head at seq 20');
+select is((select heads_ok from v_chain_status where business_id = 'harbour'), true,
+          'every pinned head is in the chain while the log only grows');
+select ok(head_existed('harbour', (select hash from events where business_id = 'harbour' and seq = 3)),
+          'an earlier head is still a head the chain has had');
+
+-- Rows that name events must name events of their own business.
+insert into businesses (id, name) values ('other', 'Other');
+insert into agents (business_id, id, name, role) values ('other', 'otto', 'Otto', 'manager');
+insert into events (id, business_id, agent_id, ts, kind, payload)
+values ('00000000-0000-4000-8000-0000000000aa', 'other', 'otto', now(), 'note', '{"summary": "elsewhere"}');
+select throws_ok(
+  $$insert into flags (business_id, rule, event_ids, summary)
+    values ('harbour', 'x', '{00000000-0000-4000-8000-0000000000aa}', 'x')$$,
+  '23503', null, 'a flag naming another business''s event is refused');
+select throws_ok(
+  $$insert into flags (business_id, rule, event_ids, summary)
+    values ('harbour', 'x', '{00000000-0000-4000-8000-0000000000bb}', 'x')$$,
+  '23503', null, 'a flag naming a missing event is refused');
+select throws_ok(
+  $$insert into links (business_id, from_event, to_event, kind, basis, rationale, evidence)
+    values ('harbour', '00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000014',
+            'acts_on', 'judged', 'r', '{00000000-0000-4000-8000-0000000000aa}')$$,
+  '23503', null, 'a link whose evidence is another business''s event is refused');
+select throws_ok(
+  $$insert into classifications (event_id, business_id, rule)
+    values ('00000000-0000-4000-8000-0000000000aa', 'harbour', 'x')$$,
+  '23503', null, 'a classification of another business''s event is refused');
+
+-- Reviews: the frontend's one write, through review(); append-only.
+set local role anon;
+select throws_ok(
+  $$insert into reviews (business_id, target_kind, target_id, decision, reviewer)
+    select 'harbour', 'flag', id, 'reviewed', 'dana' from flags limit 1$$,
+  '42501', null, 'anon cannot insert reviews directly');
+select throws_ok(
+  $$select review('flag', (select id from flags where rule = 'unsourced_action'), 'dismissed', '  ', 'dana')$$,
+  '23514', null, 'a dismissal without a reason is refused');
+select throws_ok(
+  $$select review('link', (select id from links limit 1), 'reviewed', null, 'dana')$$,
+  '23514', null, 'a link is confirmed or dismissed, not reviewed');
+select throws_ok(
+  $$select review('flag', '00000000-0000-4000-8000-0000000000bb', 'reviewed', null, 'dana')$$,
+  '23503', null, 'a review of a missing flag is refused');
+select is((select (review('flag', (select id from flags where rule = 'unsourced_action'),
+                          'reviewed', 'Asked Pip; no catering order exists.', 'dana')).decision),
+          'reviewed', 'anon can review a flag through review()');
+select is((select status from v_flags where rule = 'unsourced_action'), 'reviewed',
+          'v_flags shows the latest review as the status');
+select is((select last_review->>'reviewer' from v_flags where rule = 'unsourced_action'), 'dana',
+          'v_flags shows who reviewed it');
+reset role;
+select is((select head_hash from reviews order by id desc limit 1), canopy_head('harbour'),
+          'a review pins the head it saw');
+select throws_like(
+  $$update reviews set decision = 'dismissed', reason = 'x'$$,
+  '%append-only%', 'update on reviews is refused');
+select throws_like(
+  $$delete from reviews$$,
+  '%append-only%', 'delete on reviews is refused');
+select results_eq(
+  $$select from_seq, to_seq, status from v_links where basis = 'judged' order by from_seq$$,
+  $$values (1::bigint, 2::bigint, 'suggested'), (13, 14, 'confirmed'), (14, 2, 'suggested'), (16, 4, 'suggested')$$,
+  'a judged link is suggested until a person confirms it');
+
 -- Tampering outside the normal path is found at the right event.
 alter table events disable trigger events_no_update_delete;
 update events set payload = '{"summary": "Pays Northside €31 for 1 kg."}' where seq = 14;
@@ -46,6 +136,27 @@ alter table events enable trigger events_no_update_delete;
 select results_eq(
   $$select ok, first_bad_seq from verify_chain('harbour')$$,
   $$values (false, 14::bigint)$$, 'a changed payload is reported at its seq');
+
+-- A forger who re-chains everything after the edit passes verify_chain(),
+-- but every head pinned before the edit is gone.
+alter table events disable trigger events_no_update_delete;
+do $$
+declare r record;
+begin
+  for r in select id, seq from events where business_id = 'harbour' and seq >= 14 order by seq loop
+    update events set prev_hash = (select hash from events where business_id = 'harbour' and seq = r.seq - 1)
+     where id = r.id;
+    update events e set hash = canopy_event_hash(e) where e.id = r.id;
+  end loop;
+end $$;
+alter table events enable trigger events_no_update_delete;
+select results_eq(
+  $$select ok, first_bad_seq from verify_chain('harbour')$$,
+  $$values (true, null::bigint)$$, 'a re-chained log passes verify_chain()');
+select is((select heads_ok from v_chain_status where business_id = 'harbour'), false,
+          'a re-chained log loses the heads it had pinned');
+select is((select count(*) from missing_heads('harbour') where source = 'flags'), 2::bigint,
+          'both seed flags name a head the chain no longer has');
 
 -- Schema rules.
 select throws_ok(

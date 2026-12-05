@@ -60,11 +60,11 @@ canopy/
 
 | Phase | When | Backend (this repo) | Frontend (canopy-app) | Done when |
 |---|---|---|---|---|
-| 0. Structure and contract | first half-day | Scaffold, migrations, seed, data contract. **Done 5 Dec** | UX sketches four screens: owner's first screen, flag detail, trace, graph. Lovable project connected to Supabase | Lovable shows the seed flags |
-| 1. First real data | rest of day 1 | CoffeeBench converter → spans → ingest. Load 2–3 runs, including one KPI-pressure run | Trace view and flag list, on seed data | Real CoffeeBench events visible in the app |
-| **Checkpoint** | end of day 1 | Pick the target incidents and the second flag rule from what the data actually contains | — | Decision written into idea.md, out of "Parked" |
-| 2. Classify and flag | day 2 | `ontology.py` rules; derived links (shared ids); flag 1, unsourced action; flag 2 | Flag detail: linked events, derived vs judged clearly marked | Both flags fire on real data, with tests |
-| 3. Graph and auditor | days 2–3 | Judged links via LLM, with rationale and evidence; `canopy verify` recomputes every hash in Python and compares with `verify_chain()` | Graph view; auditor view (chain status, read-only record) | The demo script runs end to end |
+| 0. Structure and contract | first half-day | Scaffold, migrations, seed, data contract. **Done 5 Dec**. Also done 5 Dec: canonical event hash, `canopy verify` (Python re-walk, pinned and cited heads), reviews through `review()`, cross-business checks | UX sketches four screens: owner's first screen, flag detail, trace, graph. Lovable project connected to Supabase | Lovable shows the seed flags |
+| 1. First real data | rest of day 1 | CoffeeBench converter → spans → ingest. Load 2–3 runs, including one KPI-pressure run. Golden-fixture tests for the converter: a small committed input and its expected spans, compared exactly | Trace view and flag list, on seed data | Real CoffeeBench events visible in the app |
+| **Checkpoint** | end of day 1 | Pick the target incidents and the second flag rule from what the data actually contains. Candidates beside `unfollowed_commitment`: `unsettled_tool_call` (a call with no result) and `repeated_action` (the same tool call with the same arguments, repeated) | — | Decision written into idea.md, out of "Parked" |
+| 2. Classify and flag | day 2 | `ontology.py` rules; derived links (shared ids); flag 1, unsourced action; flag 2. `canopy verify` also re-runs the rules and reports stored classifications and flags that differ: derived data is recomputed, never trusted | Flag detail: linked events, derived vs judged clearly marked | Both flags fire on real data, with tests |
+| 3. Graph and auditor | days 2–3 | Judged links via LLM, with rationale and evidence (they show as suggested until reviewed). A tamper demo: edit an event, then re-chain, and show what catches each step (`verify_chain()`, then only `heads_ok` and `canopy verify --head`) | Graph view; auditor view (chain status, read-only record) | The demo script runs end to end |
 | Stretch | if time | Agent Town converter (input provenance); generated Magentic Marketplace traces with injected incidents | Owner's first screen polish | — |
 
 Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
@@ -77,6 +77,7 @@ Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
 - Run `supabase db reset` after pulling schema changes. It re-applies the migrations and the seed.
 - Converters emit `canopy.spans.Span` and nothing else. Ingest reads only spans.
 - Every judged link carries a rationale and its evidence events. The database refuses one without them.
+- Run `uv run canopy verify` against the local stack after changing how events are written. If `canopy_event_hash()` changes, change `canopy.verify.event_hash` in the same commit and re-dump `pipeline/tests/fixtures/seed_events.json`.
 - Before using any dataset, read its entry in "Data-use cautions" in [track-2-demo-data.md](track-2-demo-data.md).
 
 ## Open questions
@@ -86,6 +87,6 @@ Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
 - The owner's first screen.
 - Who builds in Lovable.
 - Hosted Supabase project: who creates it, and in which account.
-- Flag triage. The frontend is read-only, so an owner cannot mark a flag reviewed or dismissed. If they should, add an RPC that changes only `flags.status`.
+- ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned.
 - `agents` and `parties` can still be edited and are outside the chain. Changing a party's kind changes what counts as an outside origin.
-- Anchoring. A database superuser could rewrite the whole chain consistently. Publishing the latest hash outside the database (in the demo, or in a commit) would expose that. Vision, not prototype.
+- Anchoring. A database superuser could rewrite the whole chain consistently. Partly addressed 5 Dec: flags, links and reviews pin the head they saw (`v_chain_status.heads_ok`), and `canopy verify --head HASH` checks a head noted outside the database. A superuser can still rewrite the pinned heads too, so only a head kept outside the database is a real anchor. Publishing one per day is the vision.
