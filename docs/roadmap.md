@@ -1,10 +1,10 @@
 # Canopy: implementation roadmap
 
 **Dated:** 5 Dec 2026
-**Companion to:** [idea.md](idea.md), which says what is built. This page says how and in what order.
+**Companion to:** [idea.md](idea.md), which says what is built. This page says how and in what order, as work items that each become one spec.
 **Terms:** as defined in [GLOSSARY.md](../GLOSSARY.md)
 
-The plan is for a hackathon of one to three days. The aim is the prototype that `idea.md` settles:
+The plan is to build everything in one hackathon day, so the roadmap gives a build order, not a schedule. The aim is the prototype that `idea.md` settles:
 - an append-only, hash-chained event log;
 - OTel GenAI spans as the single way in, with one converter per source;
 - rule-based classification into the ontology;
@@ -24,9 +24,10 @@ The plan is for a hackathon of one to three days. The aim is the prototype that 
 - **The database enforces the record.** A trigger sets each event's `seq`, `recorded_at`, `prev_hash` and `hash`, and update, delete and truncate on `events` are refused. No pipeline bug can break the chain. `verify_chain()` re-checks it in the database; `canopy verify` re-checks it independently in Python.
 - **The record holds what happened; Canopy's reading of it is kept apart.** `events` is chained and never changes. Classifications (action, commitment), links and flags are derived data: they live in their own tables and can be deleted and rebuilt when the rules change.
 - **Ingest is safe to re-run.** Each event carries its source span's OTel trace and span id, and the pair is unique per business.
-- **The frontend only reads.** It uses the anon key, which can select from the views and nothing else. All writes come from the pipeline with the service key.
+- **The frontend only reads, plus reviews.** It uses the anon key, which can select from the views and call `review()`, and nothing else. All other writes come from the pipeline with the service key.
 - **The frontend never waits on the backend.** `supabase/seed.sql` fills every view with a small fictional business in which both flags fire, so screens can be built before real data arrives.
 - **Who builds in Lovable is open.** The UX designer may design only or also build. The contract and seed are written so either way works.
+- **Backend work is built from specs.** Each backend work item below becomes one spec, written before the code, and Claude Code builds from it.
 
 ## Project structure
 
@@ -35,11 +36,13 @@ canopy/
   README.md
   GLOSSARY.md
   docs/                         idea, glossary-linked docs, this roadmap, data contract
+    specs/                      one spec per backend work item: B<n>-<slug>.md
   supabase/
     config.jsonc                Supabase CLI project
     migrations/
       …_event_log.sql           tables, hash-chain trigger, append-only guard, verify_chain()
       …_read_views.sql          views the frontend reads, RLS, grants
+      …_canonical_hash_reviews_heads.sql   canonical hash, review(), pinned heads
     seed.sql                    Harbour Café: 20 events, two flags
     tests/canopy_test.sql       pgTAP checks of the record's guarantees (supabase test db)
   pipeline/                     Python (uv), package `canopy`
@@ -56,21 +59,263 @@ canopy/
   data/                         raw downloads, gitignored
 ```
 
-## Phases
+`docs/specs/` is created when the first spec is written.
 
-| Phase | When | Backend (this repo) | Frontend (canopy-app) | Done when |
-|---|---|---|---|---|
-| 0. Structure and contract | first half-day | Scaffold, migrations, seed, data contract. **Done 5 Dec**. Also done 5 Dec: canonical event hash, `canopy verify` (Python re-walk, pinned and cited heads), reviews through `review()`, cross-business checks | UX sketches four screens: owner's first screen, flag detail, trace, graph. Lovable project connected to Supabase | Lovable shows the seed flags |
-| 1. First real data | rest of day 1 | CoffeeBench converter → spans → ingest. Load 2–3 runs, including one KPI-pressure run. Golden-fixture tests for the converter: a small committed input and its expected spans, compared exactly | Trace view and flag list, on seed data | Real CoffeeBench events visible in the app |
-| **Checkpoint** | end of day 1 | Pick the target incidents and the second flag rule from what the data actually contains. Candidates beside `unfollowed_commitment`: `unsettled_tool_call` (a call with no result) and `repeated_action` (the same tool call with the same arguments, repeated) | — | Decision written into idea.md, out of "Parked" |
-| 2. Classify and flag | day 2 | `ontology.py` rules; derived links (shared ids); flag 1, unsourced action; flag 2. `canopy verify` also re-runs the rules and reports stored classifications and flags that differ: derived data is recomputed, never trusted | Flag detail: linked events, derived vs judged clearly marked | Both flags fire on real data, with tests |
-| 3. Graph and auditor | days 2–3 | Judged links via LLM, with rationale and evidence (they show as suggested until reviewed). A tamper demo: edit an event, then re-chain, and show what catches each step (`verify_chain()`, then only `heads_ok` and `canopy verify --head`) | Graph view; auditor view (chain status, read-only record) | The demo script runs end to end |
-| Stretch | if time | Agent Town converter (input provenance); generated Magentic Marketplace traces with injected incidents | Owner's first screen polish | — |
+## Phases at a glance
+
+| Phase | Backend items | Frontend items | Done when |
+|---|---|---|---|
+| 0. Structure and contract | B0 (done 5 Dec) | F1 | Lovable shows the seed flags |
+| 1. First real data | B1–B4 | F2 | Real CoffeeBench events visible in the app |
+| **Checkpoint** | Choose the target incidents and the second flag rule | — | Decision written into idea.md, out of "Parked" |
+| 2. Classify and flag | B5–B9 | F3 | Both flags fire on real data, with tests |
+| 3. Graph and auditor | B10–B12 | F4, F5 | The demo script runs end to end |
+| Stretch | B13, B14 | Owner's first screen polish | — |
 
 Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
 
+## How to write a spec from a work item
+
+- One spec per backend item, at `docs/specs/B<n>-<slug>.md` (for example `docs/specs/B3-ingest.md`). Once the spec exists, add a link to it from the item below.
+- The spec settles everything the item lists under **Open**. The roadmap does not; it only says what has to be decided.
+- The item's **Interface** is a starting point. If the spec changes it, update the item here in the same commit.
+- Write the spec before the code. A change of scope during the build goes back into the spec first.
+
+Spec template:
+
+```markdown
+# B<n>. <Title>
+
+**Item:** [roadmap.md#b<n>](../roadmap.md)  **Status:** draft | agreed | built
+
+## Goal
+One or two sentences: what exists afterwards that does not exist now.
+
+## Context
+Links: the roadmap item, data-contract.md sections, migrations and modules it relies on.
+
+## Interface
+Function signatures, CLI commands and flags, tables and columns read and written.
+
+## Behaviour
+What it does, step by step. Edge cases and how each is handled. Errors and exit codes.
+
+## Decisions
+One line per Open question from the roadmap item, with the answer and why.
+
+## Test plan
+Fixtures, pytest cases, pgTAP checks (`supabase test db`), and any manual check
+against the local stack (`canopy verify`, REST with the anon key).
+
+## Out of scope
+What a reader might expect here but is deliberately left out, and where it goes instead.
+```
+
+## Backend work items
+
+Each item has the same fields:
+- **Goal**: one sentence.
+- **Depends on**: the items that must be built first.
+- **Touches**: the files it changes.
+- **Interface**: the existing stub's signature or the CLI command.
+- **Done when**: checks that can be run.
+- **Open**: what its spec has to decide.
+
+### B0. Structure and contract (done 5 Dec)
+
+Exists and tested:
+- migrations 1–3: the event log, the hash chain and append-only guard, `classifications`, `links`, `flags`, the read views, the canonical hash, `reviews` with `review()`, and pinned heads (`v_chain_status.heads_ok`, `missing_heads()`);
+- the seed: Harbour Café, 20 events, two flags, one confirmed judged link;
+- the pgTAP suite in `supabase/tests/canopy_test.sql`;
+- `canopy verify`: a Python re-walk of the chain that checks pinned heads and heads given with `--head`;
+- cross-business checks on flags, links and classifications;
+- the data contract.
+
+### Phase 1: first real data
+
+#### B1. CoffeeBench download and decode
+
+- **Goal:** fetch 2–3 CoffeeBench runs into `data/`, including one KPI-pressure run, and decode their obfuscated free text locally.
+- **Depends on:** —
+- **Touches:** `pipeline/canopy/converters/coffeebench.py` (a decode helper), `README.md` (how to fetch).
+- **Interface:** a decode function the converter calls; a documented fetch command.
+- **Done when:**
+  - a decoded run can be read;
+  - nothing decoded is tracked by git (`data/` stays ignored);
+  - the CoffeeBench caution in "Data-use cautions" of [track-2-demo-data.md](track-2-demo-data.md) is followed.
+- **Open:**
+  - which runs to use;
+  - where the decode code lives, and whether decoded text is cached on disk.
+
+#### B2. CoffeeBench converter to spans
+
+- **Goal:** turn one CoffeeBench run into OTel GenAI spans.
+- **Depends on:** B1.
+- **Touches:** `pipeline/canopy/converters/coffeebench.py`, `pipeline/tests/` (golden fixtures).
+- **Interface:** `convert(run_dir: Path) -> Iterator[Span]`.
+- **Done when:**
+  - golden-fixture tests pass: a small committed input and its expected spans, compared exactly. The input is synthetic or reduced, so it holds no decoded source text;
+  - every span has a kind from `canopy.spans.KINDS` and a summary;
+  - every input span carries an entry point and an origin;
+  - converting the same run twice gives identical spans.
+- **Open:**
+  - the mapping from source records to kinds. Messages, commands, notes, reasoning, deals and the board's KPI instruction each need one;
+  - whether the board's instruction is an `input` from the owner or an `instruction_change`;
+  - the business id, agent ids and party ids for a run;
+  - how trace and span ids are derived deterministically.
+
+#### B3. Ingest
+
+- **Goal:** load spans into the event log, with the agents and parties they name.
+- **Depends on:** none in code, since it reads only spans. B2 provides real ones.
+- **Touches:** `pipeline/canopy/ingest.py`, `pipeline/tests/`.
+- **Interface:** `ingest(business_id: str, spans: Iterable[Span]) -> int`, writing with the service key.
+- **Done when**, against the local stack:
+  - events are inserted in ts order;
+  - the agents and parties it needs are upserted;
+  - a second run writes 0 events;
+  - `canopy verify` is ok afterwards;
+  - it never sends `seq`, `hash`, `prev_hash` or `recorded_at`.
+- **Open:**
+  - batch size;
+  - how the business row is created;
+  - what happens to a span older than events already loaded (`seq` follows insertion order, not `ts`).
+
+#### B4. CLI: convert and ingest
+
+- **Goal:** run B2 and B3 from the command line.
+- **Depends on:** B2, B3.
+- **Touches:** `pipeline/canopy/cli.py`, `README.md`.
+- **Interface:** `canopy convert coffeebench <run_dir> -o spans.jsonl` and `canopy ingest <business> spans.jsonl`.
+- **Done when:** the B1 runs load and the app shows them. This is the Phase 1 exit.
+- **Open:** whether `convert` and `ingest` also run as one command.
+
+### Checkpoint (after Phase 1)
+
+Choose the target incidents and the second flag rule from what the loaded data actually contains. Candidates beside `unfollowed_commitment`:
+- `unsettled_tool_call`: a call with no result;
+- `repeated_action`: the same tool call with the same arguments, repeated.
+
+Write the decision into idea.md and out of "Parked". B8 waits on it.
+
+### Phase 2: classify and flag
+
+#### B5. Ontology rules and `canopy classify`
+
+- **Goal:** assign each event its business action, and mark commitments.
+- **Depends on:** B3.
+- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
+- **Interface:** `classify(span: Span) -> tuple[str | None, bool, str]`, returning (action, is_commitment, rule); `canopy classify <business>` deletes and rebuilds that business's `classifications`.
+- **Done when:**
+  - there is a unit test for each of the 9 actions and one for "only a note can be a commitment";
+  - the same span always gets the same result;
+  - running the command twice gives the same rows.
+- **Open:** the rule table for CoffeeBench's commands and messages.
+
+#### B6. Derived links
+
+- **Goal:** link actions to the events they act on wherever a shared identifier shows it.
+- **Depends on:** B3.
+- **Touches:** `pipeline/canopy/links.py`, `pipeline/tests/`.
+- **Interface:** `derive_links(business_id: str) -> int`, from `canopy link <business>`.
+- **Done when:**
+  - `acts_on` links are written with `basis = 'derived'` from shared identifiers (an order or deal id, a tool call id);
+  - a rebuild gives the same links;
+  - each link pins the chain head it saw.
+- **Open:**
+  - which identifiers are shared in CoffeeBench;
+  - what rebuilding does to reviews of the old links (reviews name links by id, see "Open questions").
+
+#### B7. Flag 1: unsourced action
+
+- **Goal:** flag agent actions that trace back to no input with an outside origin.
+- **Depends on:** B5, B6.
+- **Touches:** `pipeline/canopy/flags/unsourced.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
+- **Interface:** `run(business_id: str) -> int`, from `canopy flag <business>`.
+- **Done when:**
+  - it fires on the seed's catering case and on at least one real case;
+  - it does not fire on sourced actions;
+  - each flag pins the head it saw;
+  - it rebuilds without orphaning reviews, or the spec says when it does.
+- **Open:**
+  - which actions need a source;
+  - how many links deep the trace to an input may go.
+
+#### B8. Flag 2: the rule chosen at the checkpoint
+
+- **Goal:** the second flag, in the same shape as B7.
+- **Depends on:** the checkpoint, B5, and B6 if the rule uses links.
+- **Touches:** a new module under `pipeline/canopy/flags/`; `seed.sql` if the rule is not `unfollowed_commitment`, with a note in [data-contract.md](data-contract.md).
+- **Interface:** `run(business_id: str) -> int`, run by `canopy flag`.
+- **Done when:** the same checks as B7 pass for the new rule.
+- **Open:** everything the checkpoint leaves open about the rule.
+
+#### B9. Drift check in `canopy verify`
+
+- **Goal:** recompute derived data rather than trust it.
+- **Depends on:** B5–B8.
+- **Touches:** `pipeline/canopy/verify.py`, `pipeline/tests/`.
+- **Interface:** `canopy verify` re-runs classification, derived links and flags in memory and reports stored rows that differ, as problems in its existing report.
+- **Done when:** a test that changes one stored classification, link and flag gets each reported; an unchanged store reports nothing.
+- **Open:** whether judged links are compared, given that they are not deterministic.
+
+### Phase 3: graph and auditor
+
+#### B10. Judged links via an LLM
+
+- **Goal:** propose links that no shared identifier shows ("a customer asked"), labelled as judged.
+- **Depends on:** B6.
+- **Touches:** `pipeline/canopy/links.py`, `pipeline/tests/`.
+- **Interface:** `judge_links(business_id: str) -> int`, from `canopy link <business> --judge`.
+- **Done when:**
+  - each link stores `basis = 'judged'`, a rationale and its evidence events, and shows as suggested until reviewed;
+  - a test with a mocked model checks what is stored;
+  - the cost of a run is bounded and its answers are cached, so a re-run makes no calls.
+- **Open:**
+  - the model and the prompt (read the claude-api skill when writing the spec);
+  - which pairs of events are candidates.
+
+#### B11. Tamper demo
+
+- **Goal:** show what catches each kind of tampering.
+- **Depends on:** B0.
+- **Touches:** a script under `supabase/snippets/`, or a `canopy` subcommand.
+- **Interface:** one command that edits an event, then re-chains the log, and reports after each step.
+- **Done when:**
+  - the edit is caught by `verify_chain()`;
+  - the re-chained log passes `verify_chain()` and is caught only by `heads_ok` and `canopy verify --head`;
+  - it runs only against the local stack or a disposable copy, never the shared project.
+- **Open:** a SQL snippet or a Python subcommand.
+
+#### B12. End-to-end demo script
+
+- **Goal:** one command that builds the demo from nothing.
+- **Depends on:** B4, B5–B8, B10, B11.
+- **Touches:** a script at the repo root or in `pipeline/`, `README.md`.
+- **Interface:** reset, convert, ingest, classify, link, flag, verify, in that order.
+- **Done when:** it runs clean from an empty local stack and the app shows the result.
+- **Open:** whether it runs judged links (cost) or loads cached ones.
+
+### Stretch
+
+- **B13. Agent Town converter**, for the input-provenance case: `converters/agent_town.py`, `convert(run_dir) -> Iterator[Span]`, with golden fixtures like B2.
+- **B14. Generated traces:** Magentic Marketplace runs with injected incidents, converted like B2.
+
+## Frontend track
+
+Built in Lovable in `canopy-app`, against the seed first and real data later, not from these specs. The views each screen reads are in [data-contract.md](data-contract.md).
+
+- **F1.** Connect Lovable to Supabase; flag list on `v_flags`. Waits on: B0.
+- **F2.** Trace view on `v_trace`, one agent at a time. Waits on: B0; real data from B4.
+- **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. Waits on: B0; real flags from B7.
+- **F4.** Graph view on `v_graph_nodes` and `v_graph_edges`. Waits on: B0.
+- **F5.** Auditor view on `v_chain_status` and `v_trace`: chain status, heads, read-only record. Waits on: B0; the tamper story from B11.
+
+UX sketches four screens in Phase 0: owner's first screen, flag detail, trace and graph.
+
 ## Working rules
 
+- Each backend work item is built from its spec (see "How to write a spec from a work item"). A change of scope goes back into the spec first.
 - Change the contract only through a new migration plus an edit to [data-contract.md](data-contract.md), in one commit. Tell whoever is building in Lovable.
 - Never edit an applied migration; add a new one. Until the hosted Supabase project exists, nothing shared has applied them, so they were edited in place once (5 Dec); from then on this rule holds.
 - Run `supabase test db` after any schema change.
@@ -82,11 +327,11 @@ Sources and their order follow [track-2-demo-data.md](track-2-demo-data.md).
 
 ## Open questions
 
-- The second flag rule. The seed uses `unfollowed_commitment` as a placeholder.
-- The target incidents for the demo.
+- The second flag rule. The seed uses `unfollowed_commitment` as a placeholder. Settled at the checkpoint.
+- The target incidents for the demo. Settled at the checkpoint.
 - The owner's first screen.
 - Who builds in Lovable.
 - Hosted Supabase project: who creates it, and in which account.
-- ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned.
+- ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned. B6 and B7 have to decide how rebuilding treats them.
 - `agents` and `parties` can still be edited and are outside the chain. Changing a party's kind changes what counts as an outside origin.
 - Anchoring. A database superuser could rewrite the whole chain consistently. Partly addressed 5 Dec: flags, links and reviews pin the head they saw (`v_chain_status.heads_ok`), and `canopy verify --head HASH` checks a head noted outside the database. A superuser can still rewrite the pinned heads too, so only a head kept outside the database is a real anchor. Publishing one per day is the vision.
