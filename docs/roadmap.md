@@ -58,7 +58,8 @@ canopy/
       links.py                  derived links; judged links via LLM, labelled
       flags/                    one module per flag rule
       verify.py                 auditor check
-      cli.py                    canopy convert | ingest | classify | link | flag | verify
+      tamper.py                 tamper demo, local stack only
+      cli.py                    canopy convert | ingest | classify | link | flag | verify | tamper
     tests/
   app/                          frontend (Vite, React, TS): reads the views, writes only review()
     src/data/                   the only door to data; mock rows from the seed when no Supabase is set
@@ -298,17 +299,17 @@ Recorded in idea.md.
   - the model and the prompt (read the claude-api skill when writing the spec);
   - which pairs of events are candidates.
 
-#### B11. Tamper demo
+#### B11. Tamper demo (built 5 Dec)
 
 - **Goal:** show what catches each kind of tampering.
 - **Depends on:** B0.
-- **Touches:** a script under `supabase/snippets/`, or a `canopy` subcommand.
-- **Interface:** one command that edits an event, then re-chains the log, and reports after each step.
+- **Touches:** `pipeline/canopy/tamper.py`, `pipeline/canopy/cli.py`.
+- **Interface:** `canopy tamper BUSINESS [--seq N] [--db-url URL] [--yes]`; spec: [B11-tamper.md](specs/B11-tamper.md).
 - **Done when:**
   - the edit is caught by `verify_chain()`;
   - the re-chained log passes `verify_chain()` and is caught only by `heads_ok` and `canopy verify --head`;
   - it runs only against the local stack or a disposable copy, never the shared project.
-- **Open:** a SQL snippet or a Python subcommand.
+- **Decided:** a Python subcommand, `canopy tamper`, over direct Postgres (psycopg), refusing any non-local host; dry run unless `--yes`.
 
 #### B12. End-to-end demo script
 

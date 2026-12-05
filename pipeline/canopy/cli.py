@@ -1,4 +1,4 @@
-"""Command line: canopy convert | ingest | classify | link | flag | verify.
+"""Command line: canopy convert | ingest | classify | link | flag | verify | tamper.
 
 The specs are docs/specs/B4-cli.md and the Phase 2 command specs (e.g.
 docs/specs/B6-derived-links.md). Commands import what they need when they run,
@@ -7,6 +7,8 @@ its own module.
 """
 
 import importlib
+import json
+import os
 from enum import Enum
 from pathlib import Path
 from typing import Annotated
@@ -22,6 +24,7 @@ COMMANDS = {
     "link": "write derived and judged links (Phases 2-3)",
     "flag": "run the flag rules (Phase 2)",
     "verify": "re-walk the hash chain in Python and check pinned and cited heads",
+    "tamper": "edit and re-chain one event on a local stack, and show what catches it",
 }
 PLACEHOLDERS = ("flag",)
 
@@ -199,6 +202,101 @@ def verify(
         typer.echo(f"  {p['business_id']}{where}: {p['rule']}: {p['detail']}")
     typer.echo("ok" if report.ok else f"{len(report.problems)} problem(s)")
     if not report.ok:
+        raise typer.Exit(1)
+
+
+def _echo_plan(p) -> None:
+    """The event a tamper run edits and the head an auditor would have noted (TamperPlan or TamperReport)."""
+    typer.echo(f"{p.business_id} seq {p.seq}, event {p.event_id}")
+    for key in sorted(set(p.before_payload) | set(p.after_payload)):
+        old, new = p.before_payload.get(key), p.after_payload.get(key)
+        if old != new:
+            typer.echo(f"  {key}: {json.dumps(old, ensure_ascii=False)}")
+            typer.echo(f"  {' ' * len(key)}→ {json.dumps(new, ensure_ascii=False)}")
+    typer.echo(f"  cited head: {p.cited_head[:12]}  (the head an auditor noted before any change)")
+
+
+def _python_findings(problems: list[dict]) -> str:
+    """Python's problems by rule: "hash at seq 14", "pinned_head (2)", "cited_head"."""
+    by_rule: dict[str, list[int | None]] = {}
+    for p in problems:
+        by_rule.setdefault(p["rule"], []).append(p["seq"])
+    parts = []
+    for rule, seqs in by_rule.items():
+        at = sorted(s for s in seqs if s is not None)
+        if at:
+            parts.append(f"{rule} at seq {', '.join(map(str, at))}")
+        else:
+            parts.append(rule if len(seqs) == 1 else f"{rule} ({len(seqs)})")
+    return "; ".join(parts)
+
+
+def _echo_check(c, seq: int) -> None:
+    ok = typer.style("ok", fg="green")
+    typer.echo("")
+    typer.secho(c.step, bold=True)
+    typer.echo(f"  head          {c.head[:12] if c.head else '-'}")
+    typer.echo("  verify_chain  " + (ok if c.chain_ok else typer.style(
+        f"broken at seq {c.first_bad_seq}", fg="red")))
+    missing = ", ".join(f"{n} {source}" for source, n in c.missing_heads.items() if n)
+    if not c.heads_ok:
+        heads = typer.style("false", fg="red") + (f" (missing: {missing})" if missing else "")
+    elif c.step == "re-chained":
+        heads = (f"true (no flag, link or review pinned a head at or after seq {seq}; "
+                 "only the cited head catches this)")
+    else:
+        heads = "true"
+    typer.echo(f"  heads_ok      {heads}")
+    found = _python_findings(c.python_problems)
+    typer.echo("  canopy verify " + (typer.style(found, fg="red") if found else ok))
+
+
+@app.command(help=COMMANDS["tamper"])
+def tamper(
+    business: Annotated[str, typer.Argument(help="the business id, e.g. harbour")],
+    seq: Annotated[int | None, typer.Option(
+        "--seq", min=1, help="the event to edit (default: the latest money event)")] = None,
+    db_url: Annotated[str | None, typer.Option(
+        "--db-url", metavar="URL",
+        help="a local Postgres URL (default: $SUPABASE_DB_URL, else the local stack)")] = None,
+    yes: Annotated[bool, typer.Option(
+        "--yes", help="actually write; without it, print the plan and write nothing")] = False,
+) -> None:
+    from canopy import tamper as t
+
+    url = db_url or os.environ.get("SUPABASE_DB_URL") or t.LOCAL_DB_URL
+    try:
+        if not t.is_local(url):
+            raise ValueError("canopy tamper only runs against a local stack")
+        result = (t.run_demo if yes else t.plan_demo)(business, seq=seq, db_url=url)
+    except ValueError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(2)
+    except LookupError as e:
+        _fail(str(e))
+
+    _echo_plan(result)
+    if not yes:
+        typer.echo("dry run: nothing written; add --yes to tamper with the local stack")
+        return
+
+    for c in result.checks:
+        _echo_check(c, result.seq)
+        if c.step == "re-chained":
+            typer.echo("  check it yourself:")
+            typer.echo(f"    canopy verify --business {result.business_id} --head {result.cited_head}")
+    typer.echo("")
+    if result.failures:
+        typer.secho(f"{len(result.failures)} failure(s): a check did not catch what it should", fg="red", bold=True)
+        for f in result.failures:
+            typer.echo(f"  - {f}")
+    else:
+        typer.secho("as expected", fg="green", bold=True)
+    if any(c.step != "before" for c in result.checks):
+        typer.echo("The log is now rewritten. Restore it with `supabase db reset`.")
+    else:
+        typer.echo("Stopped before the edit: nothing written.")
+    if result.failures:
         raise typer.Exit(1)
 
 
