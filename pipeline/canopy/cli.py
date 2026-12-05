@@ -23,7 +23,7 @@ COMMANDS = {
     "classify": "assign actions and commitments (Phase 2)",
     "link": "write derived and judged links (Phases 2-3)",
     "flag": "run the flag rules (Phase 2)",
-    "verify": "re-walk the hash chain in Python and check pinned and cited heads",
+    "verify": "re-walk the hash chain in Python, check pinned and cited heads, and check derived tables for drift",
     "tamper": "edit and re-chain one event on a local stack, and show what catches it",
 }
 PLACEHOLDERS: tuple[str, ...] = ()  # every command is built
@@ -247,11 +247,13 @@ def verify(
     head: Annotated[list[str] | None, typer.Option(
         "--head", metavar="HASH",
         help="a head cited outside the database; it must still be in the chain")] = None,
+    no_drift: Annotated[bool, typer.Option(
+        "--no-drift", help="skip recomputing classifications, derived links and flags")] = False,
 ) -> None:
     from canopy.verify import verify as run_verify
 
     try:
-        report = run_verify(business, head or ())
+        report = run_verify(business, head or (), drift=not no_drift)
     except RuntimeError as e:  # SUPABASE_URL or a key missing
         _fail(str(e))
     for b in report.businesses:
@@ -259,6 +261,12 @@ def verify(
         agrees = "agrees" if b["agrees_with_verify_chain"] else "DISAGREES"
         typer.echo(f"{b['business_id']}: {b['events_checked']} events, chain {state}, "
                    f"{agrees} with verify_chain(), head {b['head']}")
+        if b.get("drift_checked") and b.get("drift"):
+            d = b["drift"]
+            skipped = f" (skipped: {', '.join(d['skipped_rules'])})" if d["skipped_rules"] else ""
+            typer.echo(f"  drift: {d['classifications']} classifications, "
+                       f"{d['derived_links']} derived links, "
+                       f"{sum(d['flags'].values())} flags compared{skipped}")
     for p in report.problems:
         where = f" seq {p['seq']}" if p["seq"] is not None else ""
         typer.echo(f"  {p['business_id']}{where}: {p['rule']}: {p['detail']}")

@@ -154,6 +154,16 @@ def test_random_payloads_render_as_postgres_renders_them(client):
 def test_the_local_record_verifies_and_agrees_with_verify_chain(client):
     from canopy.verify import verify
 
-    report = verify(client=client)
+    # Chain only: other DB tests leave businesses with partly built derived tables.
+    report = verify(client=client, drift=False)
     assert report.ok, report.problems
     assert all(b["agrees_with_verify_chain"] for b in report.businesses)
+
+
+@db
+def test_the_seed_has_no_drift(client):
+    from canopy.verify import verify
+
+    report = verify("harbour", client=client)
+    assert report.ok, report.problems
+    assert report.businesses[0]["drift_checked"] is True

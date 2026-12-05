@@ -274,14 +274,19 @@ Recorded in idea.md.
 - **Done when:** the same checks as B7 pass; `unfollowed_commitment` fires on the seed and on the simulator's incident B; `disclosure` fires on the simulator's incident C.
 - **Status:** both rules match the simulator's answer key in offline tests. `unfollowed_commitment` fires on incident B with B5's own classifier (`classify_events`), so `canopy classify` then `canopy flag` produces it on the simulator business. The Supabase-backed tests (`test_flags_db.py`) have not yet run against a live stack.
 
-#### B9. Drift check in `canopy verify`
+#### B9. Drift check in `canopy verify` (built 5 Dec)
 
 - **Goal:** recompute derived data rather than trust it.
 - **Depends on:** B5–B8.
-- **Touches:** `pipeline/canopy/verify.py`, `pipeline/tests/`.
-- **Interface:** `canopy verify` re-runs classification, derived links and flags in memory and reports stored rows that differ, as problems in its existing report.
+- **Touches:** `pipeline/canopy/verify.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
+- **Interface:** `canopy verify [--business ID] [--head HASH ...] [--no-drift]` re-runs classification, derived links and flags in memory and reports stored rows that differ (`drift_classification`, `drift_link`, `drift_flag`, `drift_error`), as problems in its existing report; spec: [B9-drift-check.md](specs/B9-drift-check.md).
 - **Done when:** a test that changes one stored classification, link and flag gets each reported; an unchanged store reports nothing.
-- **Open:** whether judged links are compared, given that they are not deterministic.
+- **Decided:**
+  - judged links are not compared: a model's answer is not a recomputation, and the chain and `head_hash` cover their integrity;
+  - identity, not wording: rationales and flag summaries are not compared;
+  - flags are recomputed from the recomputed commitments, so drift is reported once, at the layer where it happened;
+  - rules with no `find()` yet (`unsourced_action`) are skipped and named, and hand-written flags of rules outside `RULES` are not compared;
+  - on by default; `--no-drift` turns it off. The seed's `harbour` reports no drift.
 
 ### Phase 3: graph and auditor
 
