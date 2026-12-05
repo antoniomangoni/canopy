@@ -62,7 +62,7 @@ uv run --env-file ../.env canopy link harbour-sim --dry-run
 uv run --env-file ../.env canopy link harbour-sim
 ```
 
-Run the flag rules. Each rule rebuilds its own flags in place: unchanged flags keep their id, reviews and pinned head. A rule that isn't built yet is reported and skipped:
+Run the flag rules. Each rule rebuilds its own flags in place: unchanged flags keep their id, reviews and pinned head. `unsourced_action` classifies and derives links in memory, so it needs no `classify` or `link` run first:
 
 ```sh
 uv run --env-file ../.env canopy flag harbour-sim --dry-run                 # every rule; reads only
