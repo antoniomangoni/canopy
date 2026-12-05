@@ -1,13 +1,35 @@
-# Canopy design system · v2.0
+# Canopy design system · v2.1
 
-Written 5 Dec 2026 by the designer (Jacklyn) with Claude. Built to be read by another agent (Lovable or Claude) that will build and expand the Canopy screens. Everything here is decided unless it is under a heading that says **Proposed** or **Open**.
+v2.0 written 5 Dec 2026 by the designer (Jacklyn) with Claude. v2.1 updated the same day by the designer with Lovable, after building the key screens as a working app. Where v2.1 differs from v2.0, v2.1 wins. Built to be read by another agent (Lovable or Claude) that will build and expand the Canopy screens. Everything here is decided unless it is under a heading that says **Proposed** or **Open**.
+
+---
+
+## What changed in v2.1
+
+Read this if you know v2.0. Each line points at the section that holds the detail. All of it is **Decided** by the designer unless marked otherwise.
+
+| # | Change | Section |
+|---|---|---|
+| 1 | **Depth.** "Almost no shadows" is replaced by a three-step, warm-tinted elevation scale, a recessed trace canvas, a flag halo and a pulse glow | 6.4, 14.1 |
+| 2 | **Page wash.** The page is mostly cream, with a faint cool tint at the top that warms to peach as the page scrolls. The header and cards stay flat white | 4.5 |
+| 3 | **Header.** White, with a border and a resting shadow, so it stands off the page. Nav is now Today · Week · Flags · Log | 9.9, 12 |
+| 4 | **Trace canvas.** Plain off-white, slightly recessed. No texture | 10.7 |
+| 5 | **Zoomable trace.** One map with three levels: the whole café, one branch, the flag | 10.4 |
+| 6 | **Opens in place.** A flag's detail opens from its own box, on the map and in the Flags inbox. Never a second card | 9.4, 10.8, 12.3 |
+| 7 | **Path animation.** Opening a flag is a slow reveal along its path: one glide, the line drawing branch by branch with a travelling pulse, boxes fading up, then the box opening | 10.9 |
+| 8 | **Didn't happen.** The focus is the thing that is missing: a dashed "Not delivered" box, which replaces the ghost circle. The commitment box loses its corner circle | 10.3, 10.5 |
+| 9 | **Week screen.** New owner screen: the same map with the week's counts, each box opening day by day | 12.7 |
+| 10 | **Owner / Auditor switch** in the avatar menu | 12 |
+| 11 | **Tried and rejected**, so nobody proposes them again: the dot grid, a Cartesian grid, growth-ring lines, a strong full-page gradient | 16 |
+
+Unchanged from v2.0: sections 1, 2, 3, 5, 7, 8, 13 and both appendices.
 
 ---
 
 ## 0. How to use this file
 
 1. Read sections 1 and 2 first. They say what Canopy is and what to protect.
-2. Copy `tokens.css` (section 14 and the zip) into the project and use the tokens, not raw hex values. Never invent a colour, a font size or a spacing value that is not in this file.
+2. Copy `tokens.css` (section 14 and the zip) into the project and use the tokens, not raw hex values. Never invent a colour, a font size, a spacing value or a shadow that is not in this file.
 3. Use the SVG files in `assets/` as they are. Do not redraw the logo or any icon. If a new icon is needed, follow section 7.
 4. Build screens from section 12 (key screens), using the components in section 9 and the trace rules in section 10.
 5. When something here is silent, choose the calmer option, then add your choice to section 16 so the designer can review it.
@@ -110,7 +132,7 @@ See section 15 for the index. Use:
 | Needs a look (LLM-judged) | Tangerine | Triangle verdict, "judged" tag, judged links |
 | Rule broken (flag) | Ramp ending in coral, text and borders `--flag` on `--flag-bg` | The three flags |
 | Confidential information | Violet on `--conf-bg` | The tag, and the source node's border. Never the flag colour |
-| What should have happened | `--ghost` grey, dotted or dashed | Ghost circle and ghost node |
+| What should have happened | `--ghost` grey, dotted or dashed | Decorative ghost shapes. The missing step of a "Didn't happen" flag is not a ghost: it is the flagged box (10.5) |
 
 Flags are rules, so all three share coral. **The glyph, not the colour, tells the flags apart.**
 
@@ -134,11 +156,33 @@ Flags are rules, so all three share coral. **The glyph, not the colour, tells th
 
 **Rules that follow.**
 - Never put text in `--coral`, `--tangerine`, `--butter` or `--ghost`. Use `--flag`, `--tangerine-text`, `--text-muted`.
-- Ghost shapes are decorative. Every ghost node needs real text in `--text-muted` and a tag such as "nothing by 9:00" so the meaning is never colour or shape alone.
+- Ghost shapes are decorative. Anything that stands for a missing step needs real words ("Not delivered", "nothing recorded by 9:00") so the meaning is never colour or shape alone.
 - Information is never carried by colour alone: every status has a glyph and a word.
 
 ### 4.4 Dark mode
 **Decided for the logo, the flags and the confidential tag. Proposed for all surfaces.** Tokens are in `tokens.css` under `[data-theme="dark"]`. Surfaces step up in lightness: `--bg` `#17161C`, `--surface` `#1E1D24`, `--surface-inset` `#2A2930`, `--line` `#3A3942`. Text is `#F3EEE8`, muted `#A9A5B0`. Flags use `#FFB3C8` on `#3A2530`, confidential uses `#C3B8FF` on `#2C2846`. The warm ramp keeps its three raw values in both themes. Values marked "proposed" in `tokens.css` have not been checked by the designer.
+
+### 4.5 Page wash (new in v2.1)
+**Decided.** The page is **predominantly cream**. The cool blue and warm peach of the brand banner appear only as a faint tint that shifts as the page scrolls.
+
+| Token | Value | Use |
+|---|---|---|
+| `--sky` | `#DFE9F5` | The cool tint, top left of the page only |
+| `--peach` | `#FBE2D0` | Where the page ends up after about two screens of scrolling |
+| `--page-wash` | see below | The only place these two colours are used |
+
+```css
+--page-wash:
+  radial-gradient(120vw 70vh at 0% 0%, rgb(223 233 245 / 0.75), transparent 70%),
+  linear-gradient(180deg, var(--cream) 0, var(--cream) 55vh, #FCF1E7 130vh, var(--peach) 230vh);
+
+body { background-color: var(--bg); background-image: var(--page-wash); background-repeat: no-repeat; min-height: 100dvh; }
+```
+- The wash is sized in viewport heights and **scrolls with the page** (never `background-attachment: fixed`). That is what makes the colour shift while scrolling: the first screen is cream with a breath of blue, and the page warms as you go down.
+- The wash sits **only behind the page**. Surfaces (header, cards, nodes, menus) are flat `--surface` white. No gradient on any surface, no glass.
+- `--sky` and `--peach` are atmosphere, not meaning. Never use them for text, borders, chips or states. Colour in the interface still only means "look here".
+- **Contrast on the wash (measured).** `--text-2` body copy is 7.7 on full `--peach`: fine everywhere. `--text-muted` is 5.1 on cream and 4.8 on the mid tone `#FCF1E7`, but **4.3 on full `--peach` and 4.4 on full `--sky`, which is below AA for small text**. Full peach is only reached about two screens down, and the sky tint is laid over cream at 75%, so most pages never get there. Rule: small muted text that sits directly on the page (not on a card) more than two screens down uses `--text-2`. This has not been audited screen by screen yet; see section 16.
+- Dark mode: no wash. Use flat `--bg`. (**Open**, with the rest of dark mode.)
 
 ---
 
@@ -196,9 +240,48 @@ Load both from Google Fonts:
 ### 6.3 Layout grid
 Desktop 1440: 12 columns, 24 gutters, 64 side margin, content width 1312. Tablet 768: 8 columns, 16 gutters, 32 margin. Mobile 360: 4 columns, 16 gutters, 16 margin. **Proposed:** breakpoints at 768 and 1200.
 
-### 6.4 Borders, elevation, motion
-- Borders carry structure: 1px `--line` on cards, 1px `--line-strong` on trace nodes. **Almost no shadows.** A card may have `0 1px 0 var(--line)` and nothing else. No blurred drop shadows, no glass.
-- **Proposed motion.** Calm and short: 160ms ease-out for hover and focus, 240ms for panels. A flag appearing draws its line over 400ms from source to target, once. Respect `prefers-reduced-motion` by turning every animation off.
+### 6.4 Borders, elevation, motion (amended in v2.1)
+**Decided.** v2.0 said "almost no shadows". The designer found the result flat and unrealistic, so that rule is replaced by a restrained, warm-tinted scale with exactly three steps. Borders still carry structure; shadows only add depth on top of them.
+
+| Step | Token | Used on |
+|---|---|---|
+| 1 · Resting | `--elev-1` | Cards, trace nodes, the header at rest, chips that act as buttons |
+| 2 · Raised | `--elev-2` | Hovered or selected cards and nodes, the header once the page has scrolled, the open flag card |
+| 3 · Floating | `--elev-3` | Menus, tooltips, toasts, the log drawer, the controls that float on the trace canvas |
+| Recessed | `--well` | The trace canvas, inset panels ("Why this was flagged"), the selected state of a toggle |
+| Pressed | `--press` | Primary button while pressed |
+| Flag halo | `--halo-flag` | The flagged box of a flag, and nothing else |
+| Pulse | `--pulse` | The dot that travels a flag's path (10.9), and nothing else |
+
+```css
+--elev-1: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(30 29 36 / 0.05), 0 3px 8px -3px rgb(84 54 24 / 0.08);
+--elev-2: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(30 29 36 / 0.05), 0 12px 28px -10px rgb(84 54 24 / 0.18);
+--elev-3: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(30 29 36 / 0.06), 0 28px 56px -16px rgb(84 54 24 / 0.28);
+--well:   inset 0 2px 6px rgb(84 54 24 / 0.07), inset 0 0 0 1px var(--line);
+--press:  inset 0 2px 4px rgb(30 29 36 / 0.18);
+--halo-flag: 0 0 0 4px rgb(242 120 154 / 0.14), 0 6px 18px -6px rgb(184 49 95 / 0.28);
+--pulse:  0 0 0 3px rgb(242 120 154 / 0.22), 0 0 14px 2px rgb(247 162 75 / 0.6);
+```
+
+**Rules.**
+- Use only these tokens. Never write a one-off `box-shadow`. If a new surface needs depth, give it one of the three steps.
+- Shadows are tinted with ink and warm brown, never neutral grey or black. Every raised surface has the 1px light top edge that is built into the tokens.
+- Borders stay: 1px `--line` on cards, 1px `--line-strong` on trace nodes and the header.
+- Still forbidden: glass and blur, gradients on surfaces, glows on anything that is not a flag path, colour that does not mean "look here".
+- A hot path has a soft warm glow under its stroke (the same path, blurred 5px, at 45% opacity). Nothing else glows.
+
+**Motion. Decided.**
+| What | Timing |
+|---|---|
+| Hover and focus (shadow, lift of 1px, colour) | 150ms ease-out |
+| Panels, selection, dimming on the map | 200ms ease-out |
+| Things appearing (branch rows, a card's content) | 240ms ease-out, rising 6px |
+| A flag card or flag box opening in place | 300ms (inbox) / 500ms (map) ease, height only |
+| Camera moves on the map (open a branch, zoom buttons) | 420ms / 200ms |
+| Opening a flag on the map | The slow reveal, about 3 to 4.5 seconds. See 10.9 |
+
+- Motion is calm, slow and continuous. Nothing bounces, pops, scales up or overshoots.
+- `prefers-reduced-motion`: every animation and transition is switched off, and the end state is shown at once.
 - Focus ring: 2px `--ink` with a 2px offset (white in dark mode). Never remove focus outlines.
 
 ---
@@ -293,7 +376,7 @@ All values use tokens. Heights are multiples of 4.
 | **Icon button** | 40 × 40 circle. Primary: ink fill, white icon. Secondary: white fill, 1px `--line-strong` border, ink icon. Always has `aria-label` and a tooltip |
 | **Tick (this was fine)** | Secondary icon button with the tick glyph, label "This was fine" |
 | **See the trace** | Primary with the `zoom` icon and the label "See the trace" |
-| States (Proposed) | Hover: background `#2C2B33` (primary) or `--surface-inset` (secondary). Focus: ring in 6.4. Disabled: 40% opacity, no hover. No pressed colour change beyond 4% darker |
+| States (**Decided** in v2.1) | **Primary.** Rest: `--elev-1`. Hover: background `--ink-hover` `#2C2B33` and `--elev-2`. Pressed: moves down 1px, `--press`. **Secondary.** Hover: `--surface` fill and `--elev-1`. Pressed: moves down 1px, `--surface-inset` fill. **Secondary icon button.** `--surface` fill, 1px `--line-strong`, `--elev-1`; hover `--elev-2`. **Selected** (for example "See the trace" on the trace screen): `--surface-inset` fill with `--well`. **Quiet** (text only, for "Reopen"): hover `--surface-inset`. Focus: ring in 6.4. Disabled: 40% opacity, no hover |
 
 ### 9.2 Chips and tags
 - **Flag chip.** Height 28, pill, padding 0 12 0 8, 13/16 weight 600, glyph 18 + label. Light: `--flag` text on `--flag-bg`, 1px `--flag-border`. Dark: `#FFB3C8` on `#3A2530`, 1px `#7A3550`. Labels: "No source", "Didn't happen", "Confidential broken".
@@ -304,7 +387,9 @@ All values use tokens. Heights are multiples of 4.
 - **Clearance label.** Mono 10 muted: "cleared for: open".
 
 ### 9.3 Cards
-White surface, 1px `--line`, radius 20, padding 24, no shadow. Inset panels inside a card: `--surface-inset`, radius 16, padding 16–20.
+White surface, 1px `--line`, radius 20, padding 24, `--elev-1`. Inset panels inside a card: `--surface-inset`, radius 16, padding 16–20, `--well`.
+
+**States (Decided in v2.1).** A card that can be clicked lifts 1px and goes to `--elev-2` on hover. A selected or open card has a 1px `--ink` border and `--elev-2`. A flag card whose path is showing on the map has a `--flag-border` border and `--elev-2`.
 
 ### 9.4 Flag card (the owner's main object)
 ```
@@ -317,8 +402,14 @@ White surface, 1px `--line`, radius 20, padding 24, no shadow. Inset panels insi
 ```
 Padding 20–24, gap 12. The Confidential chip appears only on the confidential flag. Copy for all three is in section 11.
 
+**Opens in place (Decided in v2.1).** Wherever a flag is shown in short form (a row in the Flags inbox, a box on the map), clicking it **opens that same box** to show the rest. It never opens a second card beside or below it.
+- Closed: chips and meta on one line, title under them, a chevron on the right.
+- Open: the same box grows downward (height only, 300ms). Border becomes 1px `--ink`, shadow `--elev-2`, the chevron turns 90°. Inside, under a `--divider` hairline: the body, "Why this was flagged" in an inset panel, the two actions, and the mini trace of the path.
+- Clicking the header again closes it. Only one is open at a time. The address carries the open flag's id.
+- Closed content is not reachable by keyboard or screen reader (`inert`); the header has `aria-expanded`.
+
 ### 9.5 Trace node
-Height **56** (earlier boards used 54), radius 12, padding 0 16. Two lines: a mono sub-line 11/16 in `--text-muted` (what kind of thing it is, e.g. "finance · pay") over a label 14/20 weight 600 in `--ink` (what it was). See section 10 for the states.
+Height **56** (earlier boards used 54), radius 12, padding 0 16, `--elev-1`. Hover: lifts 1px, `--elev-2`. The node whose branch is open has a 2px `--ink` ring and `--elev-2`. Two lines: a mono sub-line 11/16 in `--text-muted` (what kind of thing it is, e.g. "finance · pay") over a label 14/20 weight 600 in `--ink` (what it was). See section 10 for the states.
 
 ### 9.6 Log row
 Grid: `# · time · by · kind · rule · glyph`. Mono 12/16. Padding 8 16. A flagged row has `--flag-bg` and the rule name in `--flag`. Footer: "chain intact · 1,204 events · append only" with the clear glyph.
@@ -333,6 +424,20 @@ White card, padding 16 20, one line: "Today at the café" (16 weight 600), "1,20
 - Tables: no zebra stripes, 1px `--divider` between rows, row height 40 minimum, numbers in DM Mono.
 - Toasts: bottom left, white card, 1px `--line`, ink text, one action. No colour except a leading glyph.
 
+**Built in v2.1 as above, now Decided:** tabs (with a mono count after each label), the search input, the log table, toasts (`--elev-3`, radius 12, the action is an ink pill: "Undo").
+
+### 9.9 Header (new in v2.1)
+**Decided.** Height 64, sticky. **White `--surface`**, 1px `--line-strong` bottom border, `--elev-1` at rest and `--elev-2` once the page has scrolled more than 4px. The white bar on the tinted page is what gives the header its contrast; do not tint the header.
+- Left: wordmark (height 44). Nav: **Today · Week · Flags · Log**, 14/20 weight 600 in `--text-muted`, hover `--ink`, active `--ink` with a 2px ink underline on the bottom edge of the header.
+- **Flags** carries the count of open flags in a small pill: mono 11, `--flag` on `--flag-bg`, 1px `--flag-border`. It disappears at zero.
+- Right: alerts icon button (the dot goes grey when nothing needs the owner), "Export for auditor" (secondary), then the account pill: 32px ink circle with initials plus the current view, "Owner" or "Auditor".
+- The account menu (`--elev-3`) shows the business and date, then **View as**: "Owner · glance and act" / "Auditor · check the record". Choosing Auditor goes to the Log and shows the small mono details (rule ids, event numbers, hashes) on every screen.
+
+### 9.10 Day card (new in v2.1, Week screen)
+White, 1px `--line`, radius 16, padding 12, `--elev-1`. Four lines: the date ("Mon 30 Nov", 14/20 weight 600), a bar for how busy the day was, the count in mono ("1,201 actions"), and the state of its flags. Today has a 1px `--ink` border, an ink bar and the mono tag "today", and links to Today. A day that has not happened is transparent with a dashed line for a bar and "not yet".
+- Bars are grey (`--edge` at 40%) and start just below the quietest day, so differences between days can be seen. They are never coloured.
+- Flag line: "3 flags need you" in `--flag` weight 600 only while flags are open; "1 flag, ticked as fine" or "All clear" in `--text-muted` otherwise.
+
 ---
 
 ## 10. Traces
@@ -346,7 +451,7 @@ INPUTS · WHERE THEY CAME FROM     WHO DID IT        WHAT THEY DID
 [ Order #4127           ]                       └──[ note · commitment · Delivery by 9:00 ]──┄┄ ◌ nothing followed
 ```
 - Column headers: overline style, muted. Labels: "Inputs · where they came from", "Who did it", "What they did". (The earlier boards said "Agents". Do not.)
-- Columns start at x = 20, 290 and 540 on a 1240-wide canvas. Row pitch 90, node height 56.
+- **As built in v2.1:** columns start at x = 20, 290 and 540, with a fourth unlabelled column at 870 for what followed (the missing step, the recipient). Column widths 220, 170, 250, 230. The map is 1120 wide. Row pitch 68, node height 56, first row at y = 56.
 - Inputs are cream boxes with a 1.2px **ink** border. Each carries its origin in the sub-line: "in · from customer", "in · from supplier", "in · from bank".
 
 ### 10.2 Edges
@@ -358,7 +463,7 @@ Edges are horizontal S-curves (cubic Bézier with horizontal control points at 5
 | Needs a look | Butter → tangerine, tapers 3.9 → 2.2 |
 | Judged by an LLM | Dotted grey (1.8px, dash 0.1 gap 5, round caps) with a "judged" tag mid-line. Opens the events it rests on |
 | Pending | Dashed ink at 45% opacity, dash 3 gap 5 |
-| Commitment, nothing followed | Dashed muted line (1.4px, 3 / 5) ending in a small dotted ghost circle (r 8) with the mono note "nothing followed · checked at close of day" |
+| Commitment, nothing followed | A straight line 2.4px that fades from coral to `--ghost` grey, ending at the dashed "Not delivered" box (10.5). **Changed in v2.1:** no ghost circle |
 
 ### 10.3 Node states
 | State | Border | Fill | Extra |
@@ -366,25 +471,98 @@ Edges are horizontal S-curves (cubic Bézier with horizontal control points at 5
 | Normal | 1px `--line-strong` | white | |
 | Input | 1.2px `--ink` | cream | origin in sub-line |
 | System (files, terminal, browser) | 1.2px `--ink` | cream | a ground line 8px above the bottom edge |
-| Commitment | 1px `--line-strong` | white | small open circle (r 5, ink) at the top right |
+| Commitment | 1px `--line-strong` | white | **Changed in v2.1: no circle.** The sub-line says what it is: "note · commitment" |
 | Needs a look | 2px `--tangerine-text` | white | triangle badge top right |
-| Flagged | 2px `--flag` | `--flag-bg` | circle-with-cross badge top right |
+| Flagged | 2px `--flag` | `--flag-bg` | `--halo-flag`. The flag's own glyph in a 32px white badge at the top right (1px `--flag-border`, `--elev-2`) |
+| Missing (new in v2.1) | 2px **dashed** `--flag` | `--flag-bg` | `--halo-flag` and the "Didn't happen" glyph badge. The step that should have happened and did not. Label "Not delivered", sub-line "nothing recorded by 9:00" |
 | Confidential source | 1.4–2px `--conf` | `--conf-bg` | "Confidential" chip above |
-| Ghost (what should have been) | none | none | See 10.5 |
+| Ghost (what should have been) | none | none | **Removed in v2.1** for the "Didn't happen" flag; see Missing above |
 | Stopped (vision) | 1px dashed `--ink` at 50% | white | |
 
-### 10.4 Interaction (Proposed)
-Hover a node: its connected edges stay full colour, everything else dims to 40%. Click a node: opens the trace detail (screen 12.2). Click a "judged" tag: opens the events it rests on. Keyboard: arrow keys move between connected nodes; Enter opens.
+### 10.4 Zoom and interaction (Decided in v2.1)
+The trace is **one map with three levels**. The owner sees the large overview first, then zooms into the smaller branches and the flags. The same component is used on Today, Week, Trace detail and (small, without controls) in the Flags inbox, so zoom behaves the same everywhere.
+
+```text
+Level 1  Whole café          Level 2  One branch               Level 3  The flag
+inputs → who → what          one doer or one group opened      one path, nothing else
+grouped, with counts         single actions, times, ids        the flag pattern from 10.5
+"57 invoices paid"           "08:41 · #412  Paid Beanco €312"  the flagged box opens (10.8)
+warm paths visible           the rest fades to 22%             the rest is removed
+```
+
+| Action | Result |
+|---|---|
+| Hover a node (level 1) | Its connected nodes and edges stay full; everything else dims to 40% |
+| Click an input or a doer | Level 2 for that doer: its inputs and actions stay, the rest fades to 22% |
+| Click a grouped action ("412 orders taken") | Level 2 for that group: its five newest single actions appear in the fourth column as rows (44 high, 240 wide, pitch 52), then "+ 407 more · see them in the log". Each row opens that event in the log |
+| Click a flagged box, a flag chip, a flag card or a "Jump to" button | Level 3 for that flag, with the slow reveal (10.9) |
+| Scroll or pinch | Zooms between 25% and 260%. Zooming in past 1.6× the fitted size opens the branch nearest the middle of the view; zooming out below 1.08× returns to the whole café |
+| Drag | Pans |
+| Arrow keys | Move between connected nodes (left and right) and within a column (up and down). Enter opens. Esc steps back one level |
+| Click a "judged" tag | Opens the events it rests on, in the log |
+
+**Camera.** When the level changes, the camera glides (420ms) to frame what is in focus with 40px of padding, at no more than 115% for the whole map and 150% for a branch or a flag.
+
+**Controls that float on the canvas** (all `--surface`, pill, `--elev-3`, 12px from the edges):
+- Top left: a breadcrumb, "Whole café › Finance › 57 invoices paid". Earlier steps are buttons.
+- Top right (Today and Week): "Jump to" with one glyph button per open flag.
+- Bottom left: zoom out, zoom in, the zoom level in mono, and "Whole café" (or "Whole week"). When a flag is open: "Follow the path again", which replays 10.9. On the trace screen, after zooming out: "Back to the flag".
+- Bottom right: a small overview map (148 wide) with a frame showing what is in view. It hides when the whole map is visible. Flagged boxes are coral in it, the confidential source violet.
+
+**As a list.** Every trace links to the same events in the log ("See this as a list in the log"). That is the accessible equivalent (14.4).
 
 ### 10.5 The three flag patterns in a trace
-**No source.** A **dotted seed ring** sits where the input should be (radius 9, dots about 1.5 thick with a constant pitch of about 5). The dots lengthen into dashes, then join the hot edge into the first node. Label under the ring: "no input found" in mono 11 `--flag`. The flagged node follows, with a note: "No order, invoice or email links to this payment."
+**No source.** A **dotted seed ring** sits where the input should be (radius 9, dots about 1.5 thick with a constant pitch of about 5). The dots lengthen into dashes, then join the hot edge into the first node. Label under the ring: "no input found" in mono 11 `--flag`. The flagged node follows. Its explanation ("Nothing from outside the café asked for this…") is inside the box when it opens (10.8), not in a separate note.
 
-**Didn't happen.** A commitment node ("Deliver by 9:00", with the open circle) → a short coral line → the line **fades to grey** (coral to ghost over about 40px) → a **dotted ghost circle** (radius 12, ghost grey) with its label in muted text: "Delivered / expected by 9:00". A tag below: "nothing by 9:00". Colour change is smooth; never a hard cut. Use a ghost circle, not a ghost box.
+**Didn't happen (changed in v2.1).** The focus of this path is **the thing that is missing**, not the promise. A commitment node ("Delivery by 9:00", sub-line "note · commitment", a normal white node with **no corner circle**) → a line that leaves it coral and **fades to grey** → a **"Not delivered" box** in the Missing state (10.3): dashed 2px `--flag` border, `--flag-bg`, the flag halo, the "Didn't happen" glyph badge, sub-line "nothing recorded by 9:00". This box is the one that carries the flag, opens to show the issue (10.8) and is where the camera ends. The travelling pulse dies out about three quarters of the way along the fading line: it never arrives. Colour change is smooth; never a hard cut. **This replaces the v2.0 ghost circle.** The dashed border plus the words carry the meaning, so nothing depends on colour or shape alone.
 
 **Confidential broken.** The source node has a violet border and violet fill with the Confidential chip above it. A coral hot edge leaves it toward the recipient. On the line, where the protective layer breaks, sits the **"ring opens" glyph** in a 40 × 40 cream tile (radius 12). The recipient node is flagged (coral border, `--flag-bg`) with the "not cleared for this" tag below and "cleared for: open" in mono muted above. Sample: list (confidential) ──[ring opens]── PromoBox.
 
 ### 10.6 Sample data for building (café)
 Inputs: Customer orders · Stock feed · Supplier emails (Beanco) · Bank and invoices. Doers: Ordering · Inventory · Purchasing · Finance · Marketing. Actions: "412 orders taken", "2 refunds over limit" (needs a look), "96 stock checks", "Reordered 12 kg beans", "Rewrote price list" (system · files), "57 invoices paid", "Paid NewCo €1,840" (flag), "Delivery by 9:00" (commitment, nothing followed), "Sent customer list to PromoBox" (flag, confidential).
+
+### 10.7 The canvas (Decided in v2.1)
+The trace sits in a **plain, slightly recessed, off-white well**: `--canvas-well` `#FDFCFA`, radius 16, shadow `--well`. Nothing else: no grid, no dots, no lines, no labels in the background. The nodes at `--elev-1` sit one step above it, which is the depth cue.
+
+Tried and rejected by the designer (do not bring back): a darker cream with a dot grid, a Cartesian precision grid with crosses, and growth-ring contour lines with time labels.
+
+### 10.8 A flag opens from its own box (Decided in v2.1)
+Each flag has **one focal box** on the map: "Paid NewCo €1,840" (No source), "Not delivered" (Didn't happen), "Sent customer list to PromoBox" (Confidential broken). Mark it in the data (`main: true`); do not infer it from the column or the state.
+
+When the flag is opened at level 3, **that box grows downward** to show the issue. No popover, no side card.
+- Width stays the same. Height grows by about 176px over 500ms, after the reveal has reached it (10.9).
+- Under a 1px `--flag-border` hairline: the flag's body copy (12/16, `--text-2`), then two small pill actions, 28 high: **See the trace** (ink, with the `zoom` icon; not shown on the trace screen itself) and **This was fine** (1px ink outline, with the `tick` icon). Once ticked, the actions are replaced by "Fine · Jacklyn 12:41" in muted text.
+- The camera frames the path **including the room the open box needs**, so nothing jumps when it opens.
+- The box keeps its 2px `--flag` border (dashed for Missing) and `--halo-flag` while open.
+
+### 10.9 Following the path: the slow reveal (Decided in v2.1)
+Opening a flag on the map follows its path from where it started to the flagged box. The designer's brief: **slow, smooth, a slow reveal. Never jumpy.**
+
+Everything runs on one clock, so the camera, the line and the boxes cannot drift apart:
+
+| Constant | Value | What it times |
+|---|---|---|
+| `LEAD` | 900ms | One glide in, to a view 14% closer than the final one and shifted a third of the way toward where the path starts |
+| `STEP` | 1050ms | One branch of the path: the line draws from source to target while the pulse travels it |
+| `WAKE` | 700ms | A box fading up as the line reaches it |
+
+```text
+0 ─────── LEAD ───────┬──── STEP ────┬──── STEP ────┬──── STEP ────┬─ +260ms ─ box opens (500ms)
+camera: glide in      │ one unbroken drift out to the whole path (ends 400ms after the last branch)
+line:                 │ branch 1 draws │ branch 2 draws │ branch 3 draws
+pulse:                │ travels 1      │ travels 2      │ travels 3 (dies out on a fading line)
+boxes: first box full │ next fades up as the line nears it, 0.6 × WAKE before the branch ends
+```
+
+- **Camera.** Two moves only, both eased in and out: the glide in, then a single continuous drift to the final framing that lasts as long as the line takes to draw. The camera never stops at each box.
+- **Line.** Each branch is revealed from its source to its target (a clip that opens left to right), ease-in-out, one after the other.
+- **Pulse.** A 10px white dot with a 2px `--coral` border and the `--pulse` glow travels each branch along its curve, fading in over the first 20% and out over the last 25%.
+- **Boxes.** Boxes further along the path wait at 22% opacity and fade up to full, in place. **No scale, no bounce, no pop.**
+- **Then** the flagged box opens (10.8).
+- A three-branch path takes about 4.5 seconds from click to open box. A path can be replayed with "Follow the path again".
+- In the mini trace (Flags inbox) the camera does not move; the line, pulse and boxes play with a 160ms lead.
+- `prefers-reduced-motion`: the camera cuts to the final framing, the path is shown complete and the box is already open.
+- To change the speed, change the three constants. Never change one delay on its own.
 
 ---
 
@@ -397,6 +575,7 @@ Inputs: Customer orders · Stock feed · Supplier emails (Beanco) · Bank and in
 | Plain meaning | An agent acted on something that did not really happen: no input from outside the café started it | Something was meant to happen and didn't | A protective layer around confidential information was broken: it reached a party not cleared for it |
 | Idea in one line | Nothing came before it | Nothing came after it | The layer snapped |
 | Glyph | Dotted ring → line → dot | Dot and line fading to a dotted ghost circle | The ring opens |
+| Focal box on the map (v2.1) | "Paid NewCo €1,840" | "Not delivered" (dashed, the missing step) | "Sent customer list to PromoBox" |
 | Rule id (mono) | `no-input` | `promise-kept` | `not-cleared` |
 | Raised by | An action with no seed in the record | A deadline check event at the promised time | An action sending information above the recipient's clearance |
 | Card title (example) | Finance paid NewCo €1,840 | Order #4127 wasn't delivered by 9:00 | Your customer list went to PromoBox |
@@ -427,9 +606,12 @@ Every input gets a level when it enters the record. Every party has a clearance.
 Level chips: Open (outlined dot, grey), Partners (outlined dot, ink), Confidential (violet, document-and-seal glyph).
 
 ### 11.2 Flag card behaviour
+- A flag shown in short form opens **in place**: the same box grows to show the rest (9.4 for cards and the inbox, 10.8 for the map). Never a second card.
 - Primary action **See the trace** opens the trace detail (12.2). Secondary action is the **tick**: "This was fine" marks the flag fine and removes it from the open list. The record keeps it, with who ticked it and when.
 - Confidential flags show the Confidential chip beside the flag chip and, in the trace, the not-cleared tag.
-- Order in lists: open flags first, newest first. Ticked flags move to a "Fine" tab.
+- Order in lists: open flags first, newest first. Ticked flags move to a "Fine" tab, show a "Fine" chip, and say who ticked them and when, with a quiet "Reopen".
+- Ticking shows a toast, "Marked as fine", with one action: "Undo".
+- The focus of a flag is **what went wrong, shown where it went wrong**. For "Didn't happen" that is the missing step, not the promise that came before it.
 
 ---
 
@@ -437,7 +619,11 @@ Level chips: Open (outlined dot, grey), Partners (outlined dot, ink), Confidenti
 
 All screens: desktop 1440 first. Header 64px tall, side padding 64, content max 1312. Light mode default.
 
-**Header (all screens).** Left: wordmark (width 120–160). Centre/left nav: **Today**, **Flags**, **Log** (14/20 weight 600, active underline 2px ink). Right: `alerts` icon button, "Export for auditor" (secondary button with `export` icon), the owner's avatar (32 circle, initials).
+**Page (all screens, v2.1).** The page wash from 4.5 behind everything; white cards on top.
+
+**Header (all screens).** See 9.9. White bar; nav **Today · Week · Flags · Log**; alerts, "Export for auditor", and the account pill with the **Owner / Auditor** switch.
+
+**Owner and Auditor (v2.1).** One app, two views of the same record. Owner is the default and lands on Today. Auditor lands on the Log and sees the mono details everywhere (rule id, event number, short hash under each flag; prev → hash under each timeline step).
 
 ### 12.1 Owner home: "Today at the café"
 **For:** the owner. Glance, then act. **Principle:** nothing here should need explaining.
@@ -454,7 +640,10 @@ All screens: desktop 1440 first. Header 64px tall, side padding 64, content max 
 └─────────────────────────────────────────────────────────────────────┘
 ```
 - The map is almost all ink and grey. The warm paths are the only colour on the screen.
-- Clicking a flag chip or card scrolls the map to that path and highlights it (other paths dim).
+- Clicking a flag chip or card scrolls the map into view and opens that flag on it: level 3, the slow reveal (10.9), then the box opens in place (10.8). The card for the flag being shown gets a `--flag-border` border.
+- The map is the zoomable trace (10.4) with "Jump to" buttons for the open flags. Ticked flags leave "Jump to" and the chips.
+- Under the flag cards, "needs a look" findings are one quiet row on `--look-bg` with the triangle and a "judged" tag ("2 refunds went over your €40 limit"). Clicking it opens that branch on the map.
+- The summary strip also says how fresh the data is ("updated 2 min ago", caption, muted).
 - **Empty state (no flags):** a one-line headline "Nothing needs you." with the sub-line "1,204 actions, all traced." and the `clear` glyph. No illustration. The map stays visible.
 - **Loading:** grey node outlines with no text, edges drawn as thin grey lines. No spinners.
 - **Error (can't reach the record):** one card, `--surface`, headline "We can't reach your record right now.", body "Nothing has been lost. We'll keep trying.", secondary button "Try again".
@@ -472,17 +661,21 @@ Today › Finance paid NewCo €1,840                                  [🔍] [�
 │                                             │ "No order, invoice or…" │
 └────────────────────────────────────────────┴────────────────────────┘
 ```
-- Left (8 columns): the focused trace, using the right pattern from 10.5. Other paths are removed, not dimmed.
+- Left (8 columns): the zoomable trace opened at level 3 for this flag, using the right pattern from 10.5. Other paths are removed, not dimmed. The reveal (10.9) plays on arrival and the flagged box opens (10.8). The owner can zoom out to see where the path sits in the day; "Back to the flag" returns.
 - Right (4 columns): a vertical timeline of the events on this path in DM Mono with times. The flagged event is highlighted in `--flag-bg`. Below: "Why this was flagged" in plain words, then the rule name in mono muted: `rule · no-input`.
+- Each timeline step opens that event in the log. A step that never happened is listed too, with a dotted marker and italic muted text ("no delivery recorded", "by 09:00").
 - Actions: **See the trace** is the current view, so show it selected. **This was fine** (tick button with label). **Walk back** (secondary, `walk-back` icon) undoes the action where it can be undone; if not, disabled with the tooltip "This can't be undone from Canopy."
 - For a **judged** link, add a "judged" tag and a line: "Canopy's model judged this link. Here are the events it used." with an expandable list.
 
-### 12.3 Flags inbox
+### 12.3 Flags inbox (changed in v2.1)
 **For:** the owner working through everything that needs a look.
-- Split view. Left (5 columns): tabs **Open · Fine · All**, then flag cards in a vertical list (compact: chip, title, meta; no body). Right (7 columns): the selected flag as a full flag card plus the mini trace for its pattern and the two actions.
-- Filter row under the tabs: flag type chips (No source, Didn't happen, Confidential broken), each toggleable, plus "Mine to decide" (Proposed).
+- **One column, full width. No split view and no detail pane.** v2.0 had a list on the left and the selected flag as a separate card on the right; the designer replaced that with flags that open in place.
+- Top: tabs **Open · Fine · All**, each with its count in mono. Under them a filter row: flag type chips (No source, Didn't happen, Confidential broken), each toggleable. A chip that is on is `--flag` on `--flag-bg` with `--well`.
+- Then the flags as a vertical list of cards, 12 apart. Closed: chips and meta on one line, the title, a chevron.
+- **Clicking a flag opens that same card** (9.4): on the left the body, "Why this was flagged" and the two actions; on the right "The path", a mini trace 280 high showing the flag's pattern, which plays the reveal when the card opens. Below 1024 wide the two stack.
+- Nothing is open until the owner opens one. Clicking the open card's header closes it.
+- The address carries the tab, the filters and the open flag, so a flag can be linked to. Empty values stay out of the address.
 - Empty state: "No flags in Open." with the `clear` glyph.
-- Selecting a card updates the right pane without a page change. The URL carries the flag id.
 
 ### 12.4 Auditor log
 **For:** the auditor, secondary user. Same data, cut for checking.
@@ -498,7 +691,8 @@ chain intact · 1,204 events · append only
 - DM Mono throughout. Flagged rows have `--flag-bg` and the flag glyph in the last column.
 - Each row's **prev** and **hash** are shown, joined by a thin arrow, so the chain is visible. Footer: the chain state with the `clear` glyph, or in the failure case "chain broken at #1203" in `--flag` with the `broke-a-rule` glyph.
 - Clicking a row opens a right drawer: the raw event (JSON in mono), the events it links to, the input origin, and whether any link was **judged**.
-- **Export for auditor** downloads the record as a verifiable file (format Open).
+- **Export for auditor** downloads the record as a verifiable file. Built as JSON: every event with its `prev` and `hash` (**Proposed**; the format is still Open).
+- **As built in v2.1:** filters for rule, level and party plus a search field, all kept in the address; the prev and hash values are really computed, so "chain intact" is true; a row can be linked to and is scrolled into view; the drawer (`--elev-3`) has "Open in trace" for events on a flag's path.
 - Dense by design: row height 40, but still on cream, with no stripes.
 
 ### 12.5 Onboarding (stub)
@@ -510,6 +704,27 @@ End: "You're set. Canopy is watching." and a primary "Open Today". Progress is a
 
 ### 12.6 Landing page (for hero use of imagery)
 Hero: wordmark top left, nav right. Headline (`display` 56/60, light) left, lead (`lead`) under it, one primary button "See it work". The branch illustration (8.1) on the right in its rounded wash. Below: the three flags as three cards with their glyphs and one sentence each. **Open:** the headline copy. Do not use the word "agent" as a label in the product shots.
+
+### 12.7 Week (new in v2.1)
+**For:** the owner looking back over the week. Reached from **Week** in the header.
+```
+┌ Header ─────────────────────────────────────────────────────────────┐
+│ This week at the café · Mon 30 Nov to today · 7,380 actions · 7,377 clear · 6 flags this week · 3 ticked as fine   [flag chips] │
+├─────────────────────────────────────────────────────────────────────┤
+│ DAY BY DAY                                                           │
+│ [Mon 30 Nov] [Tue 1 Dec] [Wed 2 Dec] [Thu 3 Dec] [Fri 4 Dec] [Sat 5 Dec · today] [Sun 6 Dec · not yet] │
+├─────────────────────────────────────────────────────────────────────┤
+│ THE WEEK MAP  (the same zoomable trace, full width, 720 high)         │
+│ inputs → who did it → what they did, with the week's counts           │
+└─────────────────────────────────────────────────────────────────────┘
+```
+- **Summary strip.** Same component as Today (9.7), with the week's totals and the chips for flags that are still open.
+- **Day by day.** Seven day cards (9.10) in one row; 4 across on tablet, 2 on mobile. Today links to Today.
+- **The week map.** The same trace component with the week's numbers: "2,314 orders taken", "345 invoices paid". The layout, the states, the zoom levels and the controls are identical to Today. The root of the breadcrumb reads "Whole week".
+- **Opening a group shows its days**, not single actions: six rows, newest first, "Sat 5 Dec · today / 412 orders taken", "Fri 4 Dec / 366 orders taken"… Today's row has an ink border and opens Today. Earlier days are not links yet (**Open**: a view for a past day).
+- **Flags on the week map** are the flags that are still open. Their sub-line carries the day ("finance · pay · Sat"). They open the same way: the slow reveal, then the box opens in place.
+- **The numbers must agree.** Today's column in the week is counted from today's record, so Week and Today always show the same figures for today. The week total is the sum of its days.
+- Counts are written as words with the right plural: "1 bean reorder", "8 bean reorders", "No newsletters sent".
 
 ---
 
@@ -538,7 +753,9 @@ Calm, plain, owner first. Short sentences. Say what happened.
 `tokens.css` is the source. It is reproduced below. `tokens.json` is the same data for tooling.
 
 ```css
-/* Canopy design tokens · v2.0
+/* Canopy design tokens · v2.1
+   v2.1 adds: --ink-hover, depth (elevation, well, press, halo, pulse), the trace canvas and the page wash.
+   No v2.0 value has changed.
    Light is the default. Dark = [data-theme="dark"] (or add a prefers-color-scheme media query).
    Values marked "proposed" in DESIGN_SYSTEM.md have not been reviewed by the designer. */
 :root {
@@ -552,6 +769,7 @@ Calm, plain, owner first. Short sentences. Say what happened.
   --tangerine-text: #9A5200;   /* tangerine used as text (AA on cream) */
   --flag:           #B8315F;   /* coral used as text, borders, glyphs (AA on cream and white) */
   --violet:         #5B48C2;   /* confidential: a status, never a flag colour */
+  --ink-hover:      #2C2B33;   /* v2.1 · primary button hover */
 
   /* ---- Colour: semantic (light) ---- */
   --bg:             #FBF8F4;
@@ -576,6 +794,29 @@ Calm, plain, owner first. Short sentences. Say what happened.
 
   --path-warm:      linear-gradient(90deg, #F5CF6A, #F7A24B 50%, #F2789A);
 
+  /* ---- Depth (v2.1, replaces "almost no shadows"): warm-tinted, three steps ---- */
+  --elev-1:         inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(30 29 36 / 0.05), 0 3px 8px -3px rgb(84 54 24 / 0.08);     /* resting: cards, nodes, header */
+  --elev-2:         inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(30 29 36 / 0.05), 0 12px 28px -10px rgb(84 54 24 / 0.18);  /* raised: hover, selected, scrolled header */
+  --elev-3:         inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(30 29 36 / 0.06), 0 28px 56px -16px rgb(84 54 24 / 0.28); /* floating: menus, toasts, drawer, canvas controls */
+  --well:           inset 0 2px 6px rgb(84 54 24 / 0.07), inset 0 0 0 1px var(--line);                                             /* recessed: trace canvas, inset panels */
+  --press:          inset 0 2px 4px rgb(30 29 36 / 0.18);                                                                          /* pressed primary button */
+  --halo-flag:      0 0 0 4px rgb(242 120 154 / 0.14), 0 6px 18px -6px rgb(184 49 95 / 0.28);                                      /* the flagged box only */
+  --pulse:          0 0 0 3px rgb(242 120 154 / 0.22), 0 0 14px 2px rgb(247 162 75 / 0.6);                                         /* the dot that travels a flag's path only */
+
+  /* ---- Trace canvas (v2.1): plain, off-white, recessed with --well. No texture. ---- */
+  --canvas-well:    #FDFCFA;
+
+  /* ---- Page wash (v2.1): mostly cream; scrolls with the page, never fixed. Only behind the page. ---- */
+  --sky:            #DFE9F5;
+  --peach:          #FBE2D0;
+  --page-wash:      radial-gradient(120vw 70vh at 0% 0%, rgb(223 233 245 / 0.75), transparent 70%),
+                    linear-gradient(180deg, var(--cream) 0, var(--cream) 55vh, #FCF1E7 130vh, var(--peach) 230vh);
+
+  /* ---- Motion (v2.1): the slow reveal along a flag's path. Change these, never a single delay. ---- */
+  --trace-lead:     900ms;     /* the glide in */
+  --trace-step:     1050ms;    /* one branch: line draws, pulse travels */
+  --trace-wake:     700ms;     /* a box fading up as the line reaches it */
+
   /* ---- Type ---- */
   --font-sans: "Nunito", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, monospace;
@@ -594,6 +835,7 @@ Calm, plain, owner first. Short sentences. Say what happened.
 }
 
 [data-theme="dark"] {
+  /* v2.1 depth and page wash have no dark values yet (open). Use flat --bg and borders only. */
   --bg:             #17161C;   /* proposed */
   --surface:        #1E1D24;
   --surface-inset:  #2A2930;
@@ -617,7 +859,23 @@ Calm, plain, owner first. Short sentences. Say what happened.
 }
 ```
 
-### 14.2 Tailwind (Proposed mapping)
+### 14.2 Tailwind
+
+**As built in v2.1 (Tailwind CSS v4).** There is no `tailwind.config.js`. The tokens live as CSS variables in the app's stylesheet and are registered in an `@theme inline` block, which is what creates the classes. The shadcn variables (`--background`, `--primary`, `--border`…) point at the Canopy tokens.
+
+| Token | Class |
+|---|---|
+| `--elev-1` / `--elev-2` / `--elev-3` | `shadow-elev-1` / `shadow-elev-2` / `shadow-elev-3` |
+| `--well`, `--press`, `--halo-flag`, `--pulse` | `shadow-well`, `shadow-press`, `shadow-halo-flag`, `shadow-pulse` |
+| `--canvas-well` | `bg-well`, and the `canvas-well` utility (fill plus `--well`) |
+| `--ink-hover` | `bg-ink-hover` |
+| `--surface`, `--surface-inset` | `bg-surface`, `bg-inset` |
+| `--text-2`, `--text-muted` | `text-copy`, `text-subtle` |
+| `--page-wash` | Set once on `body`. No class |
+
+Tailwind's default numeric spacing scale is kept (it is already on 4s). The type scale is registered as `text-display`, `text-h1` … `text-caption`, `text-chip`, plus `text-data` 12/16, `text-data-sm` 11/16 and `text-data-xs` 10/12 for DM Mono. Named animations: `draw-once` (a branch drawing), `travel` and `travel-fade` (the pulse), `arrive` (a box fading up), `rise-in` (things appearing). In the app the three motion timings are constants in the trace component (`LEAD`, `STEP`, `WAKE`); `--trace-lead`, `--trace-step` and `--trace-wake` in `tokens.css` carry the same values for other stacks.
+
+**For Tailwind v3 projects (Proposed mapping, from v2.0).** Add `boxShadow: { 'elev-1': 'var(--elev-1)', … }` to the config below.
 ```js
 // tailwind.config.js
 export default {
@@ -658,12 +916,26 @@ Note: this overrides Tailwind's default spacing keys. Keep Tailwind's default nu
 - Icons and glyphs: inline them so the dark theme can swap ink for white. The icon files are hard-coded ink `#1E1D24` with a coral accent; for dark mode load the `-dark` file (flags) or replace `#1E1D24` with `currentColor` and set `color` from `--text`. The accent colours (`#F2789A`, `#B8315F`) stay.
 - Every icon needs `aria-hidden="true"` when next to a label, or an `aria-label` when alone.
 
+### 14.3b Rules for developers (new in v2.1)
+These keep the screens consistent. They are how the app is built today.
+1. **One trace component.** Today, Week, Trace detail and the Flags inbox all use the same component, with a focus (all, a doer, a group, a flag), a size (full or mini) and a scope (day or week). Never build a second trace.
+2. **One motion clock.** The camera, the line, the pulse and the boxes take their timings from `LEAD`, `STEP` and `WAKE` (10.9).
+3. **One focal box per flag,** marked in the data. The glyph badge, the halo, the opening and the camera all key off it.
+4. **Open in place.** A flag's detail lives inside its own box, closed with `inert`. No separate detail card anywhere.
+5. **One record.** Every count on the map, the summary strips, the week and the log is computed from the same list of events, so numbers always agree. The hash chain is really computed.
+6. **Only the depth tokens** in 6.4. No one-off shadows.
+7. **Supplied SVGs only** for the logo, icons, verdicts and flag glyphs, rendered through one glyph component.
+8. **State in the address** for tabs, filters, the open flag and the open log row. Empty values stay out of it.
+9. The page wash is on `body` and scrolls with the page.
+
 ### 14.4 Accessibility
 - Meet WCAG 2.2 AA. Contrast table is in 4.3.
 - Never carry meaning by colour or shape alone: flags have glyph, word and a tag.
 - All interactive targets at least 40 × 40.
 - The trace must have an accessible equivalent: a list view of the same events (the log), reachable from every trace.
-- Respect `prefers-reduced-motion` and `prefers-color-scheme`.
+- Respect `prefers-reduced-motion` (everything is switched off and the end state is shown, including the slow reveal) and `prefers-color-scheme`.
+- Anything that opens in place uses `aria-expanded` on its header and `inert` on its closed content.
+- The map is a labelled group; every box is a button with a spoken label ("Paid NewCo €1,840. finance · pay. Flagged").
 - Ghost shapes are decorative (`aria-hidden`); the text next to them carries the meaning.
 
 ---
@@ -716,21 +988,50 @@ Note: this overrides Tailwind's default spacing keys. Keep Tailwind's default nu
 
 ## 16. Open decisions and notes for the next agent
 
+**Decided in v2.1 (closed, do not reopen without the designer):**
+1. Depth: the three-step warm elevation scale replaces "almost no shadows" (6.4).
+2. Page: mostly cream, with a subtle wash that shifts on scroll; white header (4.5, 9.9).
+3. Trace canvas: plain off-white, recessed (10.7).
+4. The trace is one zoomable map with three levels (10.4).
+5. Flags open in place, on the map and in the inbox (9.4, 10.8, 12.3).
+6. Opening a flag is a slow reveal along its path (10.9). The designer likes this animation; keep it slow and continuous.
+7. "Didn't happen": the missing step is the focus, as a dashed box; the commitment box has no corner circle (10.5).
+8. The hover, pressed and selected states in 9.1 and 9.3.
+9. The Week screen is the same zoomable map with the week's counts (12.7).
+
+**Tried and rejected by the designer (do not propose again):**
+| Idea | Why it went |
+|---|---|
+| Flat surfaces with no shadows | "Not polished enough", no depth, not realistic |
+| Trace canvas in darker cream with a dot grid | Did not like it |
+| Trace canvas with a Cartesian precision grid and crosses | Too sterile; lost the nature side of Canopy |
+| Trace canvas with growth-ring contour lines and time labels | Asked for the lines and the labels to be removed after seeing them |
+| A strong blue-to-peach gradient across the whole page | Too much; the page should be predominantly cream |
+| Flags inbox as a list plus a separate detail card | The issue should expand from its own box |
+| A fast path animation, camera stopping at each box, boxes popping | Too jumpy; it should feel like a slow reveal |
+| The corner circle on the commitment box, and the promise as the focus of "Didn't happen" | The missing delivery should be the focus |
+
 **Open (ask the designer):**
 1. The word to use for the AI doers in marketing copy, given "agent" is banned as a label.
-2. Export format for "Export for auditor".
+2. Export format for "Export for auditor". Built as JSON for now.
 3. Whether the landing page needs product screenshots.
-4. Confirm the stack (React, TypeScript, Tailwind, shadcn) and the breakpoints.
-5. Approve the dark-mode surface values marked "proposed" in `tokens.css`.
+4. Confirm the stack and the breakpoints. Built with React, TypeScript, Tailwind v4 and shadcn/ui; layouts change at 768 and 1280.
+5. Dark mode: surface values are still "proposed", and depth and the page wash have no dark values.
 6. Onboarding is a stub only.
+7. Week: what a past day opens, whether flags from earlier days appear on the week map, and which day the week starts on.
+8. Walk back: the button exists and shows a confirmation; what it really does for each kind of action is not designed.
 
 **Known gaps (extend, then record here):**
-- Inputs, tabs, tables, toasts are specified only as rules (9.8).
-- Mobile layouts for the key screens are not drawn. Stack columns, put flags first, hide the map behind a "Show the map" disclosure.
+- Layouts below 768 are not designed. The screens stack, but nothing has been drawn or reviewed for phones.
+- Muted text on the lower, peach part of long pages can fall below AA (4.5). Not audited screen by screen.
+- Ticked flags and the Owner / Auditor choice last only for the visit; nothing is saved yet.
+- The sample data is one café morning (06:30 to 10:30, 1,204 events). In the week, Monday to Friday and the three earlier ticked flags are invented.
+- "updated 2 min ago" is a fixed label.
+- Loading skeletons (12.1) are specified but not built, because the sample data loads at once.
 - No illustration for empty states by decision. Use text and the `clear` glyph.
 - "Stopped" and real-time guardrails are vision and stay out of the demo and the deck.
 
-**Source boards** (in the original canvas): "Logo: final set v2", "Design system: the three flags", "Flags: variations" and "Design system v1" (trace and branch). The decisions in this file supersede the boards where they differ: node height 56 not 54, spacing and radius on 4s, "Who did it" not "Agents", ghost circle not ghost box, the ring-opens glyph for confidential broken.
+**Source boards** (in the original canvas): "Logo: final set v2", "Design system: the three flags", "Flags: variations" and "Design system v1" (trace and branch). The decisions in this file supersede the boards where they differ: node height 56 not 54, spacing and radius on 4s, "Who did it" not "Agents", the ring-opens glyph for confidential broken. (v2.0 also said "ghost circle not ghost box"; v2.1 replaces the ghost circle with the dashed "Not delivered" box, see 10.5.)
 
 ---
 

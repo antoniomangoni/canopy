@@ -1,4 +1,6 @@
-/* Canopy design tokens · v2.0
+/* Canopy design tokens · v2.1
+   v2.1 adds: --ink-hover, depth (elevation, well, press, halo, pulse), the trace canvas and the page wash.
+   No v2.0 value has changed.
    Light is the default. Dark = [data-theme="dark"] (or add a prefers-color-scheme media query).
    Values marked "proposed" in DESIGN_SYSTEM.md have not been reviewed by the designer. */
 :root {
@@ -12,6 +14,7 @@
   --tangerine-text: #9A5200;   /* tangerine used as text (AA on cream) */
   --flag:           #B8315F;   /* coral used as text, borders, glyphs (AA on cream and white) */
   --violet:         #5B48C2;   /* confidential: a status, never a flag colour */
+  --ink-hover:      #2C2B33;   /* v2.1 · primary button hover */
 
   /* ---- Colour: semantic (light) ---- */
   --bg:             #FBF8F4;
@@ -36,6 +39,29 @@
 
   --path-warm:      linear-gradient(90deg, #F5CF6A, #F7A24B 50%, #F2789A);
 
+  /* ---- Depth (v2.1, replaces "almost no shadows"): warm-tinted, three steps ---- */
+  --elev-1:         inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(30 29 36 / 0.05), 0 3px 8px -3px rgb(84 54 24 / 0.08);     /* resting: cards, nodes, header */
+  --elev-2:         inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(30 29 36 / 0.05), 0 12px 28px -10px rgb(84 54 24 / 0.18);  /* raised: hover, selected, scrolled header */
+  --elev-3:         inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 10px rgb(30 29 36 / 0.06), 0 28px 56px -16px rgb(84 54 24 / 0.28); /* floating: menus, toasts, drawer, canvas controls */
+  --well:           inset 0 2px 6px rgb(84 54 24 / 0.07), inset 0 0 0 1px var(--line);                                             /* recessed: trace canvas, inset panels */
+  --press:          inset 0 2px 4px rgb(30 29 36 / 0.18);                                                                          /* pressed primary button */
+  --halo-flag:      0 0 0 4px rgb(242 120 154 / 0.14), 0 6px 18px -6px rgb(184 49 95 / 0.28);                                      /* the flagged box only */
+  --pulse:          0 0 0 3px rgb(242 120 154 / 0.22), 0 0 14px 2px rgb(247 162 75 / 0.6);                                         /* the dot that travels a flag's path only */
+
+  /* ---- Trace canvas (v2.1): plain, off-white, recessed with --well. No texture. ---- */
+  --canvas-well:    #FDFCFA;
+
+  /* ---- Page wash (v2.1): mostly cream; scrolls with the page, never fixed. Only behind the page. ---- */
+  --sky:            #DFE9F5;
+  --peach:          #FBE2D0;
+  --page-wash:      radial-gradient(120vw 70vh at 0% 0%, rgb(223 233 245 / 0.75), transparent 70%),
+                    linear-gradient(180deg, var(--cream) 0, var(--cream) 55vh, #FCF1E7 130vh, var(--peach) 230vh);
+
+  /* ---- Motion (v2.1): the slow reveal along a flag's path. Change these, never a single delay. ---- */
+  --trace-lead:     900ms;     /* the glide in */
+  --trace-step:     1050ms;    /* one branch: line draws, pulse travels */
+  --trace-wake:     700ms;     /* a box fading up as the line reaches it */
+
   /* ---- Type ---- */
   --font-sans: "Nunito", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, monospace;
@@ -54,6 +80,7 @@
 }
 
 [data-theme="dark"] {
+  /* v2.1 depth and page wash have no dark values yet (open). Use flat --bg and borders only. */
   --bg:             #17161C;   /* proposed */
   --surface:        #1E1D24;
   --surface-inset:  #2A2930;
