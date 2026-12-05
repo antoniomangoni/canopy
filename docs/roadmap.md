@@ -250,20 +250,19 @@ Recorded in idea.md.
   - offline tests reproduce the seed's two derived links and the simulator's 14 derived links (leaving incident A as the sole unlinked payment).
 - **Open:** settled in the spec: shared keys are `order_id`, `invoice_id`, `deal_id`, `ref` and `tool_call_id` (CoffeeBench's B2 will emit its ids into these); rebuilding diffs `basis = 'derived'` by `(from_event, to_event, kind)` so reviews on surviving links stay attached.
 
-#### B7. Flag 1: unsourced action
+#### B7. Flag 1: unsourced action (built 5 Dec)
 
+- **Spec:** [B7-unsourced-action.md](specs/B7-unsourced-action.md)
 - **Goal:** flag agent actions that trace back to no input with an outside origin.
 - **Depends on:** B5, B6.
-- **Touches:** `pipeline/canopy/flags/unsourced.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
-- **Interface:** `run(business_id: str) -> int`, from `canopy flag <business>`.
+- **Touches:** `pipeline/canopy/flags/unsourced.py`, `pipeline/canopy/flags/store.py` (`load_link_status`), `pipeline/tests/`, `supabase/seed.sql` (the seed flag's wording).
+- **Interface:** `find(events, parties=(), stored_links=(), *, rules=DEFAULT_RULES) -> list[FlagSpec]` (pure; reused by B9) and `run(business_id, *, client=None, dry_run=False) -> FlagResult`, from `canopy flag <business>`.
 - **Done when:**
   - it fires on the seed's catering case and on the simulator's incident A;
   - it does not fire on sourced actions;
   - each flag pins the head it saw;
   - it rebuilds without orphaning reviews, or the spec says when it does.
-- **Open:**
-  - which actions need a source;
-  - how many links deep the trace to an input may go.
+- **Open:** settled in the spec. Actions that need a source are those classified `pay`, `spend` or `commit_to_party`. The trace goes to any depth along `acts_on`, `follows` and `triggers` links. Actions and derived links are recomputed in memory, and a link sources an action only if it is confirmed (derived and not dismissed, or judged and confirmed).
 
 #### B8. Flags 2 and 3: unfollowed commitment and disclosure (built 5 Dec)
 
@@ -274,30 +273,35 @@ Recorded in idea.md.
 - **Done when:** the same checks as B7 pass; `unfollowed_commitment` fires on the seed and on the simulator's incident B; `disclosure` fires on the simulator's incident C.
 - **Status:** both rules match the simulator's answer key in offline tests. `unfollowed_commitment` fires on incident B with B5's own classifier (`classify_events`), so `canopy classify` then `canopy flag` produces it on the simulator business. The Supabase-backed tests (`test_flags_db.py`) have not yet run against a live stack.
 
-#### B9. Drift check in `canopy verify`
+#### B9. Drift check in `canopy verify` (built 5 Dec)
 
 - **Goal:** recompute derived data rather than trust it.
 - **Depends on:** B5–B8.
-- **Touches:** `pipeline/canopy/verify.py`, `pipeline/tests/`.
-- **Interface:** `canopy verify` re-runs classification, derived links and flags in memory and reports stored rows that differ, as problems in its existing report.
+- **Touches:** `pipeline/canopy/verify.py`, `pipeline/canopy/cli.py`, `pipeline/tests/`.
+- **Interface:** `canopy verify [--business ID] [--head HASH ...] [--no-drift]` re-runs classification, derived links and flags in memory and reports stored rows that differ (`drift_classification`, `drift_link`, `drift_flag`, `drift_error`), as problems in its existing report; spec: [B9-drift-check.md](specs/B9-drift-check.md).
 - **Done when:** a test that changes one stored classification, link and flag gets each reported; an unchanged store reports nothing.
-- **Open:** whether judged links are compared, given that they are not deterministic.
+- **Decided:**
+  - judged links are not compared: a model's answer is not a recomputation, and the chain and `head_hash` cover their integrity;
+  - identity, not wording: rationales and flag summaries are not compared;
+  - flags are recomputed from the recomputed commitments, so drift is reported once, at the layer where it happened;
+  - rules with no `find()` are skipped and named, and hand-written flags of rules outside `RULES` are not compared;
+  - rules see the links' review status (`v_links`), as `canopy flag` does, so a confirmed judged link or a dismissed derived one is not reported as drift;
+  - on by default; `--no-drift` turns it off. The seed's `harbour` reports no drift.
 
 ### Phase 3: graph and auditor
 
-#### B10. Judged links via an LLM
+#### B10. Judged links via an LLM (built 5 Dec)
 
+- **Spec:** [B10-judged-links.md](specs/B10-judged-links.md)
 - **Goal:** propose links that no shared identifier shows ("a customer asked"), labelled as judged. The demo's flags do not depend on it.
 - **Depends on:** B6.
-- **Touches:** `pipeline/canopy/links.py`, `pipeline/tests/`.
-- **Interface:** `judge_links(business_id: str) -> int`, from `canopy link <business> --judge`.
+- **Touches:** `pipeline/canopy/links.py`, `pipeline/canopy/cli.py`, `pipeline/pyproject.toml` (`anthropic`), `pipeline/tests/`, `scripts/demo.sh`.
+- **Interface:** `judge_links(business_id, *, client=None, model_client=None, dry_run=False, max_calls=4, cache_dir=None) -> JudgeResult`, from `canopy link <business> --judge [--max-calls N]` (derived links first, then judged).
 - **Done when:**
   - each link stores `basis = 'judged'`, a rationale and its evidence events, and shows as suggested until reviewed;
   - a test with a mocked model checks what is stored;
   - the cost of a run is bounded and its answers are cached, so a re-run makes no calls.
-- **Open:**
-  - the model and the prompt (read the claude-api skill when writing the spec);
-  - which pairs of events are candidates.
+- **Decided:** model `claude-opus-5-5` (override with `CANOPY_JUDGE_MODEL`), effort medium, structured output, server-side fallback on refusal. Candidates are whole windows of 120 events (overlap 20, reasoning skipped), not pre-picked pairs, since "a customer asked" links are the ones no rule finds; validation, not the prompt, guarantees a link's shape. Answers are cached on disk by prompt hash; `--max-calls` (default 4) bounds a run. Reviewed judged links are never deleted. The simulated week (115 non-reasoning events) is one window, one call.
 
 #### B11. Tamper demo (built 5 Dec)
 
@@ -311,15 +315,16 @@ Recorded in idea.md.
   - it runs only against the local stack or a disposable copy, never the shared project.
 - **Decided:** a Python subcommand, `canopy tamper`, over direct Postgres (psycopg), refusing any non-local host; dry run unless `--yes`.
 
-#### B12. End-to-end demo script (script built 5 Dec; not yet run on a live stack)
+#### B12. End-to-end demo script (built 5 Dec; run on the local stack 5 Dec)
 
 - **Spec:** [B12-demo-script.md](specs/B12-demo-script.md)
 - **Goal:** one command that builds the demo from nothing.
 - **Depends on:** B4, B5–B8, B11; B10 if judged links are shown.
 - **Touches:** `scripts/demo.sh`, `pipeline/tests/test_demo_script.py`, `README.md`.
-- **Interface:** `scripts/demo.sh [--no-reset] [--tamper]`: reset, `harbour-sim`, classify, link, flag, verify, in that order; `--tamper` ends with `canopy tamper harbour-sim --yes`.
+- **Interface:** `scripts/demo.sh [--no-reset] [--judge] [--tamper]`: reset, `harbour-sim`, classify, link, flag, verify, in that order; `--judge` adds `canopy link harbour-sim --judge` after the derived links; `--tamper` ends with `canopy tamper harbour-sim --yes`.
 - **Done when:** it runs clean from an empty local stack and the app shows the result.
-- **Decided:** no judged links on the simulated week until B10 exists; the seed's `harbour` keeps its hand-written ones. Tamper is opt-in and last, and is skipped with a note while B11 is unmerged.
+- **Decided:** judged links on the simulated week are opt-in (`--judge`), because they cost an API call; the seed's `harbour` keeps its hand-written ones. Tamper is opt-in and last; the script skips it with a note on a branch without B11.
+- **Status:** on 5 Dec, from a reset local stack, the default run exits 0: 122 events, 21 classifications, 14 derived links, the three flags (one per incident), and `canopy verify` ok with no drift. `v_flags` and `v_chain_status` read with the anon key show the same. A `--no-reset` re-run changes nothing. `--tamper` is caught at each stage as B11 says. `--judge` has not been run live yet.
 
 ### Stretch
 

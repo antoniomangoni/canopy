@@ -88,6 +88,20 @@ def test_tamper_runs_last_when_asked(env):
     assert canopy_calls(calls)[-2:] == ["canopy tamper --help", "canopy tamper harbour-sim --yes"]
 
 
+def test_judge_adds_judged_links_after_the_derived_ones(env):
+    result, calls = run(env, "--judge")
+    assert result.returncode == 0, result.stderr
+    assert canopy_calls(calls) == ["canopy classify harbour-sim", "canopy link harbour-sim",
+                                   "canopy link harbour-sim --judge", "canopy flag harbour-sim",
+                                   "canopy verify --business harbour-sim"]
+    assert "==> Propose judged links with Claude" in result.stdout
+
+
+def test_judge_is_off_by_default(env):
+    _, calls = run(env)
+    assert "canopy link harbour-sim --judge" not in canopy_calls(calls)
+
+
 def test_tamper_is_skipped_when_the_command_does_not_exist(env):
     result, calls = run(env, "--tamper", STUB_TAMPER_HELP="2")
     assert result.returncode == 0, result.stderr

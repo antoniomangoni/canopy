@@ -56,3 +56,6 @@ Thumbs.db
 # --- Logs and scratch -------------------------------------------------------------
 *.log
 tmp/
+
+# Judged-link answers cache (B10)
+.cache/

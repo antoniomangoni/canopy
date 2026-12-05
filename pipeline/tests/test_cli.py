@@ -18,7 +18,7 @@ from canopy import cli
 from canopy import spans as S
 from canopy import tamper
 from canopy.ingest import IngestResult
-from canopy.links import LinkResult
+from canopy.links import JudgeResult, LinkResult
 from canopy.ontology import ClassifyResult
 from canopy.spans import Agent, Business, Party, Span, SpansFileError, read_spans, write_spans
 from canopy.tamper import ChainCheck
@@ -322,13 +322,48 @@ class FakeReport:
 def verify_calls(monkeypatch):
     seen = []
 
-    def fake_verify(business_id=None, heads=(), client=None):
+    def fake_verify(business_id=None, heads=(), client=None, *, drift=True):
         seen.append((business_id, list(heads)))
         return FakeReport(seen_problems[0])
 
     seen_problems = [[]]
     monkeypatch.setattr("canopy.verify.verify", fake_verify)
     return seen, seen_problems
+
+
+@pytest.fixture
+def drift_verify(monkeypatch):
+    """verify() returning one business whose derived tables were checked."""
+    seen = []
+
+    def fake_verify(business_id=None, heads=(), client=None, *, drift=True):
+        seen.append(drift)
+        report = FakeReport([])
+        report.businesses[0].update(drift_checked=drift, drift={
+            "classifications": 9, "derived_links": 2,
+            "flags": {"unfollowed_commitment": 1, "disclosure": 0},
+            "skipped_rules": ["unsourced_action"]} if drift else None)
+        return report
+
+    monkeypatch.setattr("canopy.verify.verify", fake_verify)
+    return seen
+
+
+def test_verify_prints_the_drift_line(drift_verify):
+    result = runner.invoke(cli.app, ["verify"])
+    assert result.exit_code == 0, result.output
+    assert drift_verify == [True]
+    assert result.stdout.splitlines() == [
+        "cafe: 3 events, chain ok, agrees with verify_chain(), head abc",
+        "  drift: 9 classifications, 2 derived links, 1 flags compared (skipped: unsourced_action)",
+        "ok"]
+
+
+def test_verify_no_drift_is_passed_through(drift_verify):
+    result = runner.invoke(cli.app, ["verify", "--no-drift"])
+    assert result.exit_code == 0, result.output
+    assert drift_verify == [False]
+    assert "drift:" not in result.stdout
 
 
 def test_verify_forwards_its_flags_and_reports_ok(verify_calls):
@@ -371,11 +406,20 @@ def link_calls(monkeypatch):
             raise seen["raise"]
         return LinkResult(events_read=20, derived=2, inserted=1, updated=0, kept=1, removed=3)
 
-    def fake_judge(business_id):
-        seen["judge"].append(business_id)
-        raise NotImplementedError("Phase 3")
+    def fake_judge(business_id, *, client=None, model_client=None, dry_run=False,
+                   max_calls=4, cache_dir=None):
+        seen["order"] = seen.get("order", []) + ["judge"]
+        seen["judge"].append((business_id, dry_run, max_calls))
+        if seen.get("raise_judge"):
+            raise seen["raise_judge"]
+        return JudgeResult(events_read=20, proposed=3, inserted=2, updated=1, kept=0,
+                           removed=1, calls=1, cached=1, windows=2)
 
-    monkeypatch.setattr("canopy.links.derive_links", fake_derive)
+    def recording_derive(*args, **kwargs):
+        seen["order"] = seen.get("order", []) + ["derive"]
+        return fake_derive(*args, **kwargs)
+
+    monkeypatch.setattr("canopy.links.derive_links", recording_derive)
     monkeypatch.setattr("canopy.links.judge_links", fake_judge)
     return seen
 
@@ -396,13 +440,58 @@ def test_link_dry_run(link_calls):
                              "keep 1, remove 3; dry run, nothing written)\n")
 
 
-@pytest.mark.parametrize("extra", [[], ["--dry-run"]])
-def test_link_judge_is_not_implemented_and_writes_nothing(link_calls, extra):
-    result = runner.invoke(cli.app, ["link", "harbour", "--judge", *extra])
+def test_link_without_judge_does_not_call_the_model(link_calls):
+    assert runner.invoke(cli.app, ["link", "harbour"]).exit_code == 0
+    assert link_calls["judge"] == []
+
+
+def test_link_judge_runs_derived_then_judged_and_prints_both_lines(link_calls):
+    result = runner.invoke(cli.app, ["link", "harbour", "--judge"])
+    assert result.exit_code == 0, result.output
+    assert link_calls["order"] == ["derive", "judge"]
+    assert link_calls["judge"] == [("harbour", False, 4)]
+    assert result.stdout == (
+        "harbour: 20 events, 2 derived links (inserted 1, updated 0, kept 1, removed 3)\n"
+        "harbour: 3 judged links proposed (inserted 2, updated 1, kept 0, removed 1; "
+        "1 calls, 1 cached)\n")
+
+
+def test_link_judge_dry_run_and_max_calls(link_calls):
+    result = runner.invoke(cli.app, ["link", "harbour", "--judge", "--dry-run",
+                                     "--max-calls", "1"])
+    assert result.exit_code == 0, result.output
+    assert link_calls["judge"] == [("harbour", True, 1)]
+    assert result.stdout.splitlines()[1] == (
+        "harbour: 3 judged links proposed (would insert 2, update 1, keep 0, remove 1; "
+        "1 calls, 1 cached; dry run, nothing written)")
+
+
+def test_link_judge_reports_skipped_and_stopped_windows(link_calls, monkeypatch):
+    def judge(business_id, **kwargs):
+        return JudgeResult(20, 0, 0, 0, 0, 0, calls=1, cached=0, windows=3, skipped=2,
+                           stopped=("refusal",))
+    monkeypatch.setattr("canopy.links.judge_links", judge)
+    result = runner.invoke(cli.app, ["link", "harbour", "--judge", "--max-calls", "1"])
+    assert result.exit_code == 0, result.output
+    line = result.stdout.splitlines()[1]
+    assert "2 windows not called (--max-calls 1)" in line
+    assert "1 windows gave no answer (refusal)" in line
+
+
+def test_link_judge_without_credentials_exits_1_after_derived_links(link_calls):
+    link_calls["raise_judge"] = RuntimeError("set ANTHROPIC_API_KEY or run: ant auth login")
+    result = runner.invoke(cli.app, ["link", "harbour", "--judge"])
     assert result.exit_code == 1
-    assert "canopy link --judge: not implemented yet (Phase 3)" in result.stderr
-    assert link_calls["judge"] == ["harbour"] and link_calls["derive"] == []
+    assert link_calls["derive"] == [("harbour", False)]
+    assert "derived links" in result.stdout
+    assert result.stderr == "set ANTHROPIC_API_KEY or run: ant auth login\n"
     assert "Traceback" not in result.output
+
+
+def test_link_judge_negative_max_calls_is_a_usage_error(link_calls):
+    assert runner.invoke(cli.app, ["link", "harbour", "--judge",
+                                   "--max-calls", "-1"]).exit_code == 2
+    assert link_calls["derive"] == []
 
 
 @pytest.mark.parametrize("error", [LookupError("unknown business 'nope'"),

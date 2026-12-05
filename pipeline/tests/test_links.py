@@ -470,8 +470,3 @@ def test_unknown_business_raises_lookup_error():
     with pytest.raises(LookupError, match="unknown business 'nope'"):
         derive_links("nope", client=client)
     assert client.writes() == []
-
-
-def test_judge_links_is_phase_3():
-    with pytest.raises(NotImplementedError):
-        L.judge_links("cafe")

@@ -90,7 +90,7 @@ def test_disclosure_flags_incident_c_pins_the_head_and_reruns_keep_it(client, ca
 
     assert disclosure.run(business.id, client=client) == FlagResult("disclosure", 1, 0, 0, 1, 0)
     assert flags_of(client, business.id) == [flag]
-    assert verify(business.id, client=client).ok
+    assert verify(business.id, client=client, drift=False).ok
 
 
 def test_a_reworded_flag_is_updated_in_place_keeping_id_head_and_review(client, cafe):
@@ -138,4 +138,4 @@ def test_the_seed_has_no_disclosure_and_its_flags_are_untouched(client):
     assert len(before) == 2, "expects a freshly reset seed"
     assert disclosure.run("harbour", client=client) == FlagResult("disclosure", 0, 0, 0, 0, 0)
     assert flags_of(client, "harbour") == before
-    assert verify("harbour", client=client).ok
+    assert verify("harbour", client=client, drift=False).ok
