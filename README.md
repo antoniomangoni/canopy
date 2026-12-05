@@ -8,12 +8,14 @@ Traceability for agent-run businesses. Canopy records everything the agents runn
 - What the frontend reads: [docs/data-contract.md](docs/data-contract.md)
 - The demo business and the Andon incidents it reproduces: [docs/specs/B14-simulator.md](docs/specs/B14-simulator.md)
 
-This repo holds the database schema and the Python pipeline. The frontend is a separate Lovable project (`canopy-app`) that reads the Supabase views described in the data contract.
+This repo holds the database schema, the Python pipeline and the frontend (`app/`), which reads only the Supabase views described in the data contract.
 
 ## Layout
 
 - `supabase/`: migrations (event log, hash chain, read views) and seed data
 - `pipeline/`: Python package `canopy` (converters, ingest, classification, links, flags)
+- `app/`: the frontend (Vite, React, TypeScript). See [app/README.md](app/README.md)
+- `design-system/`: the designer's tokens, SVG assets and DESIGN_SYSTEM.md
 - `sim/`: Harbour Café, the scripted demo business (package `harbour_sim`). Not part of Canopy: it uses the `canopy` package the way a real customer's harness would
 - `data/`: raw dataset downloads, gitignored
 - `docs/`: design and research notes
