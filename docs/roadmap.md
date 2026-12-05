@@ -51,7 +51,7 @@ canopy/
     tests/canopy_test.sql       pgTAP checks of the record's guarantees (supabase test db)
   pipeline/                     Python (uv), package `canopy`
     canopy/
-      spans.py                  OTel GenAI span model: the single way in
+      spans.py                  OTel GenAI span model: the single way in; spans JSONL files
       converters/               one per source: coffeebench.py, agent_town.py
       ingest.py                 spans → events
       ontology.py               rules: event → action and commitment
@@ -197,7 +197,7 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
   - it never sends `seq`, `hash`, `prev_hash` or `recorded_at`.
 - **Open:** settled in the spec: batches of 500 through `ingest_events`; the business is upserted from the `Business`; a span older than the log is appended and counted as late.
 
-#### B4. CLI: convert and ingest
+#### B4. CLI: convert and ingest (built 5 Dec)
 
 - **Spec:** [B4-cli.md](specs/B4-cli.md)
 - **Goal:** run B2, if built, through B3 from the command line, and migrate `canopy` to Typer ahead of Phase 2. The simulator loads itself with `harbour-sim` (B14), which calls B3 directly.

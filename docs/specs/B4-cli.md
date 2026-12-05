@@ -1,6 +1,6 @@
 # B4. CLI: convert and ingest
 
-**Item:** [roadmap.md#b4](../roadmap.md)  **Status:** draft
+**Item:** [roadmap.md#b4](../roadmap.md)  **Status:** built
 
 ## Goal
 

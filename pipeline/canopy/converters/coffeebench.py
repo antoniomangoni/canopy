@@ -7,9 +7,9 @@ training canary; see docs/track-2-demo-data.md, "Data-use cautions".
 from collections.abc import Iterator
 from pathlib import Path
 
-from canopy.spans import Span
+from canopy.spans import Business, Span
 
 
-def convert(run_dir: Path) -> Iterator[Span]:
-    """Yield the spans of one CoffeeBench run, in order."""
+def convert(run_dir: Path) -> tuple[Business, Iterator[Span]]:
+    """The business of one CoffeeBench run, and its spans in order."""
     raise NotImplementedError("Phase 1")

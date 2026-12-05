@@ -60,10 +60,12 @@ def test_span_input():
     assert s.is_input and s.agent_id == "pip"
 
 
-def test_cli_lists_commands(capsys):
+def test_cli_lists_commands():
+    from typer.testing import CliRunner
+
     from canopy import cli
 
-    with pytest.raises(SystemExit):
-        cli.main(["--help"])
-    out = capsys.readouterr().out
-    assert all(c in out for c in cli.COMMANDS)
+    result = CliRunner().invoke(cli.app, ["--help"])
+    assert result.exit_code == 0
+    assert all(c in result.stdout for c in cli.COMMANDS)
+    assert "sim" not in result.stdout.split()

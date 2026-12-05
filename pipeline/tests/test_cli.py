@@ -1,0 +1,368 @@
+"""The canopy CLI and the spans JSONL format (docs/specs/B4-cli.md), offline.
+
+ingest() and verify() are replaced with recorders; the converters with a fake
+module. test_cli_db.py runs the CLI against a running Supabase.
+"""
+
+import os
+import sys
+import types
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from canopy import cli
+from canopy import spans as S
+from canopy.ingest import IngestResult
+from canopy.spans import Agent, Business, Party, Span, SpansFileError, read_spans, write_spans
+
+T0 = datetime(2026, 11, 2, 9, 0, tzinfo=timezone(timedelta(hours=1)))
+runner = CliRunner()
+
+
+def make_business(**extra) -> Business:
+    return Business(id="cafe", name="Test Café",
+                    agents=[Agent(id="pip", name="Pip", role="manager", model="m-1")],
+                    parties=[Party(id="lee", name="Lee", kind="customer")], **extra)
+
+
+def make_spans(n: int = 3) -> list[Span]:
+    return [Span(trace_id="t1", span_id=f"s{i}", name=f"op {i}",
+                 start_time=T0 + timedelta(minutes=i),
+                 attributes={S.AGENT_ID: "pip", S.KIND: "note", S.SUMMARY: f"note {i}",
+                             S.PAYLOAD: {"amount": 1.5, "n": i}})
+            for i in range(n)]
+
+
+@pytest.fixture
+def spans_file(tmp_path) -> Path:
+    path = tmp_path / "spans.jsonl"
+    write_spans(path, make_business(), make_spans())
+    return path
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    """Replace ingest() with a recorder that returns fixed counts."""
+    seen: list[dict] = []
+
+    def fake_ingest(business, spans, client=None, batch_size=500):
+        spans = list(spans)
+        seen.append({"business": business, "spans": spans, "batch_size": batch_size})
+        return IngestResult(sent=len(spans), inserted=len(spans), skipped=0, late=0)
+
+    monkeypatch.setattr("canopy.ingest.ingest", fake_ingest)
+    return seen
+
+
+@pytest.fixture
+def no_env(monkeypatch):
+    for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "SUPABASE_ANON_KEY"):
+        monkeypatch.delenv(k, raising=False)
+
+
+# Spans files ----------------------------------------------------------------------
+
+def test_round_trip_keeps_every_field(tmp_path):
+    business = make_business(channels=["inbox", "phone"])
+    spans = make_spans()
+    spans[1] = spans[1].model_copy(update={"parent_span_id": "s0",
+                                           "end_time": T0 + timedelta(minutes=2)})
+    path = tmp_path / "deep" / "dir" / "spans.jsonl"
+    assert write_spans(path, business, iter(spans)) == 3
+    got_business, got_spans = read_spans(path)
+    assert got_business.model_dump() == business.model_dump()
+    assert got_business.channels == ["inbox", "phone"]
+    assert got_spans == spans
+    assert got_spans[0].start_time.utcoffset() == timedelta(hours=1)
+    lines = path.read_bytes().split(b"\n")
+    assert len(lines) == 5 and lines[-1] == b""
+
+
+def test_a_file_with_only_a_business_has_no_spans(tmp_path):
+    path = tmp_path / "s.jsonl"
+    assert write_spans(path, make_business(), []) == 0
+    business, spans = read_spans(path)
+    assert business.id == "cafe" and spans == []
+
+
+def test_the_written_file_is_not_owner_only(tmp_path):
+    path = tmp_path / "s.jsonl"
+    write_spans(path, make_business(), [])
+    umask = os.umask(0)
+    os.umask(umask)
+    assert path.stat().st_mode & 0o777 == 0o666 & ~umask
+
+
+def test_blank_lines_are_skipped_and_line_numbers_are_physical(tmp_path):
+    good = make_spans(1)[0].model_dump_json()
+    path = tmp_path / "s.jsonl"
+    path.write_text("\n  \n" + make_business().model_dump_json() + "\n\n" + good + "\n\n{bad\n")
+    with pytest.raises(SpansFileError, match=r"s\.jsonl:7: invalid span"):
+        read_spans(path)
+    path.write_text("\n" + make_business().model_dump_json() + "\n\n" + good + "\n\n")
+    assert len(read_spans(path)[1]) == 1
+
+
+@pytest.mark.parametrize("text, match", [
+    ("", r"empty spans file"),
+    ("  \n\n\t\n", r"empty spans file"),
+    ("not json\n", r":1: invalid business"),
+    (make_spans(1)[0].model_dump_json() + "\n", r":1: invalid business"),
+    (make_business().model_dump_json() + "\n" + make_spans(1)[0].model_dump_json()
+     + "\n" + '{"trace_id": "t"}\n', r":3: invalid span"),
+])
+def test_malformed_files_name_the_file_and_line(tmp_path, text, match):
+    path = tmp_path / "s.jsonl"
+    path.write_text(text)
+    with pytest.raises(SpansFileError, match=match) as e:
+        read_spans(path)
+    assert str(path) in str(e.value)
+
+
+def test_a_failed_write_leaves_the_old_file_and_no_temp_file(tmp_path):
+    path = tmp_path / "s.jsonl"
+    path.write_text("old\n")
+
+    def failing():
+        yield make_spans(1)[0]
+        raise RuntimeError("source broke")
+
+    with pytest.raises(RuntimeError, match="source broke"):
+        write_spans(path, make_business(), failing())
+    assert path.read_text() == "old\n"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["s.jsonl"]
+
+
+# canopy ingest --------------------------------------------------------------------
+
+def test_ingest_loads_the_file(spans_file, calls):
+    result = runner.invoke(cli.app, ["ingest", str(spans_file)])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "cafe: sent 3, inserted 3, skipped 0, late 0\n"
+    (call,) = calls
+    assert call["business"].id == "cafe" and call["batch_size"] == 500
+    assert [s.span_id for s in call["spans"]] == ["s0", "s1", "s2"]
+
+
+def test_ingest_forwards_batch_size(spans_file, calls):
+    assert runner.invoke(cli.app, ["ingest", str(spans_file), "--batch-size", "50"]).exit_code == 0
+    assert calls[0]["batch_size"] == 50
+
+
+def test_ingest_refuses_a_batch_size_below_one(spans_file, calls):
+    assert runner.invoke(cli.app, ["ingest", str(spans_file), "--batch-size", "0"]).exit_code == 2
+    assert calls == []
+
+
+def test_dry_run_checks_offline_and_writes_nothing(spans_file, calls, no_env, monkeypatch):
+    def explode(*a, **k):
+        raise AssertionError("dry run reached the database")
+
+    monkeypatch.setattr("canopy.verify.client_from_env", explode)
+    result = runner.invoke(cli.app, ["ingest", str(spans_file), "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "cafe: 3 spans valid (dry run, nothing written)\n"
+    assert calls == []
+
+
+def test_dry_run_reports_every_problem(tmp_path, calls):
+    spans = make_spans()
+    spans[0].attributes[S.AGENT_ID] = "ghost"
+    spans[2] = spans[2].model_copy(update={"start_time": datetime(2026, 11, 2, 9, 0)})
+    path = tmp_path / "s.jsonl"
+    write_spans(path, make_business(), spans)
+    result = runner.invoke(cli.app, ["ingest", str(path), "--dry-run"])
+    assert result.exit_code == 1
+    assert "2 problem(s)" in result.stderr
+    assert "'ghost' is not an agent" in result.stderr
+    assert "no time zone" in result.stderr  # a naive time stays naive through the file
+    assert result.stdout == ""
+
+
+def test_ingest_error_is_reported_without_a_traceback(tmp_path, no_env):
+    spans = make_spans()
+    spans[0].attributes[S.KIND] = "nonsense"
+    path = tmp_path / "s.jsonl"
+    write_spans(path, make_business(), spans)
+    result = runner.invoke(cli.app, ["ingest", str(path)])  # the real ingest()
+    assert result.exit_code == 1
+    assert "1 problem(s)" in result.stderr and "'nonsense'" in result.stderr
+    assert "Traceback" not in result.output
+
+
+def test_missing_env_vars_are_reported_cleanly(spans_file, no_env):
+    result = runner.invoke(cli.app, ["ingest", str(spans_file)])
+    assert result.exit_code == 1
+    assert "SUPABASE" in result.stderr
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+def test_a_malformed_file_names_the_line_and_never_ingests(tmp_path, calls):
+    path = tmp_path / "s.jsonl"
+    path.write_text(make_business().model_dump_json() + "\n{oops\n")
+    result = runner.invoke(cli.app, ["ingest", str(path)])
+    assert result.exit_code == 1
+    assert f"{path}:2: invalid span" in result.stderr
+    assert calls == []
+
+
+def test_ingest_needs_an_existing_file(tmp_path, calls):
+    assert runner.invoke(cli.app, ["ingest", str(tmp_path / "nope.jsonl")]).exit_code == 2
+    assert runner.invoke(cli.app, ["ingest", str(tmp_path)]).exit_code == 2
+    assert calls == []
+
+
+# canopy convert -------------------------------------------------------------------
+
+@pytest.fixture
+def converter(monkeypatch):
+    """A fake converter for `coffeebench` that returns a one-shot generator."""
+    module = types.ModuleType("fake_converter")
+    module.runs = []
+
+    def convert(run_dir):
+        module.runs.append(run_dir)
+        return make_business(), (s for s in make_spans())
+
+    module.convert = convert
+    monkeypatch.setitem(sys.modules, "fake_converter", module)
+    monkeypatch.setitem(cli.CONVERTERS, "coffeebench", "fake_converter")
+    return module
+
+
+def test_convert_writes_a_spans_file(tmp_path, converter, calls):
+    out = tmp_path / "out" / "spans.jsonl"
+    result = runner.invoke(cli.app, ["convert", "coffeebench", str(tmp_path), "-o", str(out)])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == f"coffeebench: wrote 3 spans for cafe to {out}\n"
+    assert converter.runs == [tmp_path]
+    business, spans = read_spans(out)
+    assert business.id == "cafe" and len(spans) == 3
+    assert calls == []
+
+
+def test_convert_ingests_without_a_file(tmp_path, converter, calls):
+    result = runner.invoke(cli.app, ["convert", "coffeebench", str(tmp_path), "--ingest",
+                                     "--batch-size", "7"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "cafe: sent 3, inserted 3, skipped 0, late 0\n"
+    assert len(calls[0]["spans"]) == 3 and calls[0]["batch_size"] == 7
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_convert_writes_then_ingests_the_same_spans(tmp_path, converter, calls):
+    out = tmp_path / "spans.jsonl"
+    result = runner.invoke(cli.app, ["convert", "coffeebench", str(tmp_path), "-o", str(out),
+                                     "--ingest"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout.splitlines() == [
+        f"coffeebench: wrote 3 spans for cafe to {out}",
+        "cafe: sent 3, inserted 3, skipped 0, late 0",
+    ]
+    assert read_spans(out)[1] == calls[0]["spans"]
+
+
+def test_convert_keeps_the_file_when_ingest_rejects_it(tmp_path, monkeypatch, no_env):
+    module = types.ModuleType("bad_converter")
+    bad = make_spans()
+    bad[0].attributes[S.AGENT_ID] = "ghost"
+    module.convert = lambda run_dir: (make_business(), iter(bad))
+    monkeypatch.setitem(sys.modules, "bad_converter", module)
+    monkeypatch.setitem(cli.CONVERTERS, "coffeebench", "bad_converter")
+    out = tmp_path / "spans.jsonl"
+    result = runner.invoke(cli.app, ["convert", "coffeebench", str(tmp_path), "-o", str(out),
+                                     "--ingest"])
+    assert result.exit_code == 1
+    assert "'ghost' is not an agent" in result.stderr
+    assert len(read_spans(out)[1]) == 3
+
+
+@pytest.mark.parametrize("args", [
+    ["convert", "coffeebench", "{dir}"],                       # neither -o nor --ingest
+    ["convert", "nosuchsource", "{dir}", "--ingest"],
+    ["convert", "coffeebench", "{dir}/missing", "--ingest"],
+    ["convert", "coffeebench", "{dir}", "-o", "{dir}"],         # -o is a directory
+    ["convert", "coffeebench", "{dir}", "--ingest", "--batch-size", "0"],
+])
+def test_convert_usage_errors_exit_2(tmp_path, converter, calls, args):
+    result = runner.invoke(cli.app, [a.format(dir=tmp_path) for a in args])
+    assert result.exit_code == 2, result.output
+    assert converter.runs == [] and calls == []
+
+
+@pytest.mark.parametrize("source", ["coffeebench", "agent_town"])
+def test_a_stub_converter_says_not_implemented(tmp_path, calls, source):
+    result = runner.invoke(cli.app, ["convert", source, str(tmp_path), "--ingest"])
+    assert result.exit_code == 1
+    assert f"canopy convert {source}: not implemented yet" in result.stderr
+    assert "Traceback" not in result.output
+    assert calls == []
+
+
+# canopy verify --------------------------------------------------------------------
+
+class FakeReport:
+    def __init__(self, problems):
+        self.problems = problems
+        self.ok = not problems
+        self.businesses = [{"business_id": "cafe", "events_checked": 3,
+                            "first_bad_seq": 2 if problems else None,
+                            "agrees_with_verify_chain": True, "head": "abc"}]
+
+
+@pytest.fixture
+def verify_calls(monkeypatch):
+    seen = []
+
+    def fake_verify(business_id=None, heads=(), client=None):
+        seen.append((business_id, list(heads)))
+        return FakeReport(seen_problems[0])
+
+    seen_problems = [[]]
+    monkeypatch.setattr("canopy.verify.verify", fake_verify)
+    return seen, seen_problems
+
+
+def test_verify_forwards_its_flags_and_reports_ok(verify_calls):
+    seen, _ = verify_calls
+    result = runner.invoke(cli.app, ["verify", "--business", "cafe", "--head", "h1", "--head", "h2"])
+    assert result.exit_code == 0, result.output
+    assert seen == [("cafe", ["h1", "h2"])]
+    assert result.stdout.splitlines() == [
+        "cafe: 3 events, chain ok, agrees with verify_chain(), head abc", "ok"]
+    assert runner.invoke(cli.app, ["verify"]).exit_code == 0
+    assert seen[-1] == (None, [])
+
+
+def test_verify_exits_1_on_problems(verify_calls):
+    _, problems = verify_calls
+    problems[0] = [{"business_id": "cafe", "seq": 2, "rule": "hash", "detail": "mismatch"}]
+    result = runner.invoke(cli.app, ["verify"])
+    assert result.exit_code == 1
+    assert result.stdout.splitlines() == [
+        "cafe: 3 events, chain broken at seq 2, agrees with verify_chain(), head abc",
+        "  cafe seq 2: hash: mismatch", "1 problem(s)"]
+
+
+def test_verify_without_env_vars_fails_cleanly(no_env):
+    result = runner.invoke(cli.app, ["verify"])
+    assert result.exit_code == 1
+    assert "SUPABASE" in result.stderr
+
+
+# Placeholders ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("args", [["classify"], ["link"], ["flag"], ["classify", "harbour"],
+                                  ["flag", "--since", "2026-11-01", "harbour"]])
+def test_placeholders_say_not_implemented(args):
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 1
+    assert f"canopy {args[0]}: not implemented yet" in result.stderr
+
+
+def test_bare_canopy_prints_help():
+    result = runner.invoke(cli.app, [])
+    assert all(c in result.output for c in cli.COMMANDS)

@@ -42,6 +42,17 @@ uv run pytest
 uv run harbour-sim --dry-run   # without --dry-run it loads the week through canopy.ingest (needs the env vars above)
 ```
 
+Load spans into the event log. A spans file is JSON Lines: the business (with its agents and parties) on the first line, one span per line after it. `canopy.spans.write_spans` writes one. The commands read `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` from the environment; `--env-file` passes them from `.env`:
+
+```sh
+cd pipeline
+uv run canopy ingest spans.jsonl --dry-run              # check against ingest's rules; no database needed
+uv run --env-file ../.env canopy ingest spans.jsonl     # load it; running it again adds nothing
+uv run --env-file ../.env canopy convert coffeebench <run_dir> -o spans.jsonl --ingest   # a converter, to a file and/or the log
+```
+
+`canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `classify`, `link` and `flag` are listed but not built yet.
+
 Test the database's guarantees (append-only, hash chain, read-only frontend role):
 
 ```sh
