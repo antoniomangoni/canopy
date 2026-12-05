@@ -71,6 +71,14 @@ uv run --env-file ../.env canopy flag harbour-sim --rule disclosure        # one
 
 `canopy` has no `sim` command: the simulator loads itself with `harbour-sim`. `canopy link --judge` waits on Phase 3.
 
+Build the whole demo on the local stack in one go (reset, load the simulated week, classify, link, flag, verify). It refuses any `SUPABASE_URL` that is not local, and stops at the first step that fails:
+
+```sh
+scripts/demo.sh              # from the repo root, with `supabase start` already up
+scripts/demo.sh --no-reset   # re-run the pipeline on the current database
+scripts/demo.sh --tamper     # finish with the tamper demo (leaves the log rewritten)
+```
+
 Test the database's guarantees (append-only, hash chain, read-only frontend role):
 
 ```sh

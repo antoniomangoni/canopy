@@ -311,14 +311,15 @@ Recorded in idea.md.
   - it runs only against the local stack or a disposable copy, never the shared project.
 - **Decided:** a Python subcommand, `canopy tamper`, over direct Postgres (psycopg), refusing any non-local host; dry run unless `--yes`.
 
-#### B12. End-to-end demo script
+#### B12. End-to-end demo script (script built 5 Dec; not yet run on a live stack)
 
+- **Spec:** [B12-demo-script.md](specs/B12-demo-script.md)
 - **Goal:** one command that builds the demo from nothing.
 - **Depends on:** B4, B5–B8, B11; B10 if judged links are shown.
-- **Touches:** a script at the repo root or in `pipeline/`, `README.md`.
-- **Interface:** reset, `harbour-sim`, classify, link, flag, verify, in that order.
+- **Touches:** `scripts/demo.sh`, `pipeline/tests/test_demo_script.py`, `README.md`.
+- **Interface:** `scripts/demo.sh [--no-reset] [--tamper]`: reset, `harbour-sim`, classify, link, flag, verify, in that order; `--tamper` ends with `canopy tamper harbour-sim --yes`.
 - **Done when:** it runs clean from an empty local stack and the app shows the result.
-- **Open:** whether it runs judged links (cost) or loads cached ones.
+- **Decided:** no judged links on the simulated week until B10 exists; the seed's `harbour` keeps its hand-written ones. Tamper is opt-in and last, and is skipped with a note while B11 is unmerged.
 
 ### Stretch
 
