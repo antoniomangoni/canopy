@@ -91,7 +91,7 @@ The prototype works only at the harness level: what the software running the age
 - Classifying an event into a kind is done by rules, and is deterministic.
 - First cut of the ontology, open to change:
   - **in the graph:** agents, humans (owner, staff, customers), external parties (suppliers, services)
-  - **business actions:** hire, fire, pay, spend, commit to a policy, disclose information, delegate, change instructions, contact a human
+  - **business actions:** hire, fire, pay, spend, commit to a policy, commit to an outside party (an order, a deal, a promise), disclose information, delegate, change instructions, contact a human
   - **commitments** are a special kind of note, so that a commitment with nothing following it can be found later
 - Semantic links (this message breaks that instruction) are judged by an LLM. Every judged link is labelled as such, with the events it rests on, so an auditor can tell the two apart.
 

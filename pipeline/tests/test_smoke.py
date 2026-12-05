@@ -34,8 +34,18 @@ def test_kinds_match_schema():
     assert set(spans.KINDS) == _check_values("events", "kind")
 
 
+def _latest_actions() -> set[str]:
+    """The action list from the latest migration that redefines it, else from the first."""
+    for path in sorted(MIGRATION.parent.glob("*.sql"), reverse=True):
+        m = re.search(r"classifications_action_check check \(action in\s*\((.*?)\)\)",
+                      path.read_text(), re.S)
+        if m:
+            return set(re.findall(r"'(\w+)'", m.group(1)))
+    return _check_values("classifications", "action")
+
+
 def test_actions_match_schema():
-    assert set(spans.ACTIONS) == _check_values("classifications", "action")
+    assert set(spans.ACTIONS) == _latest_actions()
 
 
 def test_span_input():

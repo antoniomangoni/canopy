@@ -14,8 +14,8 @@ from pydantic import BaseModel, Field
 
 KINDS = ("tool_call", "message", "reasoning", "note", "instruction_change", "money", "input")
 ACTIONS = (
-    "hire", "fire", "pay", "spend", "commit_to_policy", "disclose_information",
-    "delegate", "change_instructions", "contact_human",
+    "hire", "fire", "pay", "spend", "commit_to_policy", "commit_to_party",
+    "disclose_information", "delegate", "change_instructions", "contact_human",
 )
 
 # Standard OTel GenAI attributes the converters fill when the source has them.

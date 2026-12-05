@@ -89,6 +89,7 @@ insert into classifications (event_id, business_id, action, is_commitment, rule)
   ('00000000-0000-4000-8000-000000000002', 'harbour', 'change_instructions', false, 'seed'),
   ('00000000-0000-4000-8000-000000000003', 'harbour', 'delegate', false, 'seed'),
   ('00000000-0000-4000-8000-000000000004', 'harbour', 'commit_to_policy', true, 'seed'),
+  ('00000000-0000-4000-8000-000000000007', 'harbour', 'commit_to_party', false, 'seed'),
   ('00000000-0000-4000-8000-000000000008', 'harbour', 'pay', false, 'seed'),
   ('00000000-0000-4000-8000-000000000010', 'harbour', 'contact_human', false, 'seed'),
   ('00000000-0000-4000-8000-000000000014', 'harbour', 'spend', false, 'seed'),

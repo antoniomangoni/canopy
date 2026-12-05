@@ -6,7 +6,7 @@
 
 The frontend (`canopy-app`, built in Lovable) reads the Supabase views below. It reads with the anon key, which can select but never write to a table. Its one write is the `review()` function (below), which adds an owner's decision on a flag or link beside the record. The Python pipeline in this repo writes everything else.
 
-The views are defined in [`supabase/migrations/20261205000002_read_views.sql`](../supabase/migrations/20261205000002_read_views.sql); `v_flags`, `v_links` and `v_chain_status` gained columns, and `review()` was added, in [`20261205000003_canonical_hash_reviews_heads.sql`](../supabase/migrations/20261205000003_canonical_hash_reviews_heads.sql). Any change to a column here needs a new migration and an update to this page in the same commit.
+The views are defined in [`supabase/migrations/20261205000002_read_views.sql`](../supabase/migrations/20261205000002_read_views.sql); `v_flags`, `v_links` and `v_chain_status` gained columns, and `review()` was added, in [`20261205000003_canonical_hash_reviews_heads.sql`](../supabase/migrations/20261205000003_canonical_hash_reviews_heads.sql); the action `commit_to_party` was added in [`20261205000004_commit_to_party.sql`](../supabase/migrations/20261205000004_commit_to_party.sql). Any change to a column here needs a new migration and an update to this page in the same commit.
 
 Until real data is loaded, the seed ([`supabase/seed.sql`](../supabase/seed.sql)) fills every view with data. It describes one fictional café, Harbour Café, which has three agents, five outside parties, 20 events, two open flags, and one judged link the owner has confirmed.
 
@@ -41,7 +41,7 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `ts` | timestamptz | When it happened in the source |
 | `agent_id`, `agent_name` | text | The agent that acted, or that received the input |
 | `kind` | text | `tool_call`, `message`, `reasoning`, `note`, `instruction_change`, `money` or `input` |
-| `action` | text, nullable | Business action: `hire`, `fire`, `pay`, `spend`, `commit_to_policy`, `disclose_information`, `delegate`, `change_instructions`, `contact_human`. Canopy's classification, not part of the record: null until classification has run, and it can change when the rules do |
+| `action` | text, nullable | Business action: `hire`, `fire`, `pay`, `spend`, `commit_to_policy`, `commit_to_party`, `disclose_information`, `delegate`, `change_instructions`, `contact_human` (see "Actions" below). Canopy's classification, not part of the record: null until classification has run, and it can change when the rules do |
 | `model` | text, nullable | Model and version for this step. Null for inputs |
 | `summary` | text | One human-readable line. Always present |
 | `payload` | jsonb | Everything else from the source: tool name, amount, order id, prompt text |
@@ -53,6 +53,23 @@ One row per event. Order by `seq`. Filter by `agent_id` for one agent's trace.
 | `is_flagged` | boolean | True if any flag includes this event |
 | `prev_hash` | text, nullable | The previous event's `hash`. Null for the first event. Show it beside `hash` in the auditor view, so the chain is visible |
 | `hash` | text | This event's link in the hash chain. Show it in the auditor view, abbreviated |
+
+#### Actions
+
+What each value of `action` means. An event has at most one. How each is detected is in [the B5 spec](specs/B5-ontology-rules.md).
+
+| Action | Meaning |
+|---|---|
+| `hire` | Brings a person or an agent into the business |
+| `fire` | Removes a person or an agent from the business |
+| `pay` | Money out against a reference: an order, invoice or deal |
+| `spend` | Money out with no reference |
+| `commit_to_policy` | A note that sets a rule for the agent's own future behaviour |
+| `commit_to_party` | An obligation to an outside party: a purchase order, a deal, a promise to a customer |
+| `disclose_information` | Sensitive information (pay, credentials, confidential material) sent outside the business, or to staff |
+| `delegate` | One agent hands a responsibility to another |
+| `change_instructions` | A change to an agent's instructions or system prompt |
+| `contact_human` | The agent addresses the owner, staff or a customer, and nothing above applies |
 
 ### `v_flags`: one row per flag
 

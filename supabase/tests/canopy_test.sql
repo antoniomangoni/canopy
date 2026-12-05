@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(39);
+select plan(41);
 
 -- The seed's chain is intact.
 select results_eq(
@@ -177,6 +177,13 @@ select throws_like(
   $$insert into classifications (event_id, business_id, is_commitment, rule)
     values ('00000000-0000-4000-8000-000000000014', 'harbour', true, 'test')$$,
   '%only a note%', 'only a note can be a commitment');
+
+select is((select action from v_trace where business_id = 'harbour' and seq = 7), 'commit_to_party',
+          'a purchase order to a supplier reads as commit_to_party');
+select throws_ok(
+  $$insert into classifications (event_id, business_id, action, rule)
+    values ('00000000-0000-4000-8000-000000000011', 'harbour', 'bribe', 'test')$$,
+  '23514', null, 'an action outside the ontology is refused');
 
 -- The frontend's role reads and cannot write.
 set local role anon;

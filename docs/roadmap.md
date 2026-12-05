@@ -43,6 +43,7 @@ canopy/
       …_event_log.sql           tables, hash-chain trigger, append-only guard, verify_chain()
       …_read_views.sql          views the frontend reads, RLS, grants
       …_canonical_hash_reviews_heads.sql   canonical hash, review(), pinned heads
+      …_commit_to_party.sql     the tenth action, commit_to_party
     seed.sql                    Harbour Café: 20 events, two flags
     tests/canopy_test.sql       pgTAP checks of the record's guarantees (supabase test db)
   pipeline/                     Python (uv), package `canopy`
@@ -205,7 +206,7 @@ Write the decision into idea.md and out of "Parked". B8 waits on it.
 - **Spec:** [B5-ontology-rules.md](specs/B5-ontology-rules.md)
 - **Goal:** assign each event its business action, and mark commitments.
 - **Depends on:** none for the generic rules and the command (the seed is enough); B2 for the CoffeeBench rule set.
-- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/rules/`, `pipeline/canopy/cli.py`, `pipeline/tests/`, `supabase/seed.sql` (seq 14 becomes `pay`).
+- **Touches:** `pipeline/canopy/ontology.py`, `pipeline/canopy/rules/`, `pipeline/canopy/cli.py`, `pipeline/tests/`. The tenth action, `commit_to_party`, is already added (migration 4, the seed, the contract).
 - **Interface:** `classify(span: Span, parties: Mapping[str, str] | None = None) -> tuple[str | None, bool, str]`, returning (action, is_commitment, rule); `canopy classify <business>` rebuilds that business's `classifications`.
 - **Done when:**
   - there is a unit test for each of the 9 actions and one for "only a note can be a commitment";
