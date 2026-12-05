@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(41);
+select plan(51);
 
 -- The seed's chain is intact.
 select results_eq(
@@ -184,6 +184,53 @@ select throws_ok(
   $$insert into classifications (event_id, business_id, action, rule)
     values ('00000000-0000-4000-8000-000000000011', 'harbour', 'bribe', 'test')$$,
   '23514', null, 'an action outside the ontology is refused');
+
+-- ingest_events(): appends in array order, skips what is loaded, counts late rows,
+-- and writes only the mapped columns. The log's latest ts is now 2026-11-11 09:00Z.
+select results_eq(
+  $$select inserted, late from ingest_events('harbour', '[
+    {"otel_trace_id": "it", "otel_span_id": "a", "agent_id": "pip", "ts": "2026-11-12T09:00:00Z",
+     "kind": "reasoning", "payload": {"summary": "a"},
+     "seq": 999, "hash": "forged", "prev_hash": "forged", "recorded_at": "2000-01-01T00:00:00Z",
+     "id": "00000000-0000-4000-8000-0000000000ee", "business_id": "other"},
+    {"otel_trace_id": "it", "otel_span_id": "b", "agent_id": "pip", "ts": "2026-11-12T10:00:00Z",
+     "kind": "message", "to_party_id": "dana", "model": "m", "payload": {"summary": "b"}},
+    {"otel_trace_id": "it", "otel_span_id": "c", "agent_id": "pip", "ts": "2026-11-01T08:00:00Z",
+     "kind": "note", "payload": {"summary": "c"}}]'::jsonb)$$,
+  $$values (3, 1)$$, 'ingest_events inserts a batch and counts the row older than the log as late');
+select results_eq(
+  $$select otel_span_id, seq from events where business_id = 'harbour' and otel_trace_id = 'it' order by seq$$,
+  $$values ('a', 22::bigint), ('b', 23::bigint), ('c', 24::bigint)$$,
+  'ingest_events inserts in array order');
+select results_eq(
+  $$select inserted, late from ingest_events('harbour', '[
+    {"otel_trace_id": "it", "otel_span_id": "a", "agent_id": "pip", "ts": "2026-11-12T09:00:00Z",
+     "kind": "reasoning", "payload": {"summary": "a again"}}]'::jsonb)$$,
+  $$values (0, 0)$$, 'a span already loaded is skipped');
+select results_eq(
+  $$select business_id, id = '00000000-0000-4000-8000-0000000000ee', hash = 'forged',
+           prev_hash = (select hash from events where business_id = 'harbour' and seq = 21),
+           recorded_at > '2001-01-01'
+      from events where otel_trace_id = 'it' and otel_span_id = 'a'$$,
+  $$values ('harbour', false, false, true, true)$$,
+  'forged business_id, id, seq, hash, prev_hash and recorded_at keys are ignored');
+select results_eq(
+  $$select ok, events_checked from verify_chain('harbour')$$,
+  $$values (true, 24::bigint)$$, 'the chain verifies after ingest_events');
+select throws_ok(
+  $$select * from ingest_events('harbour', '[{"otel_span_id": "x", "agent_id": "pip",
+    "ts": "2026-11-12T09:00:00Z", "kind": "note", "payload": {"summary": "x"}}]'::jsonb)$$,
+  '23502', null, 'ingest_events refuses a row without a trace id');
+select throws_ok(
+  $$select * from ingest_events('harbour', '[{"otel_trace_id": "it", "otel_span_id": " ",
+    "agent_id": "pip", "ts": "2026-11-12T09:00:00Z", "kind": "note", "payload": {"summary": "x"}}]'::jsonb)$$,
+  '23502', null, 'ingest_events refuses a blank span id');
+select ok(not has_function_privilege('anon', 'ingest_events(text, jsonb)', 'execute'),
+          'anon cannot execute ingest_events');
+select ok(not has_function_privilege('authenticated', 'ingest_events(text, jsonb)', 'execute'),
+          'authenticated cannot execute ingest_events');
+select ok(has_function_privilege('service_role', 'ingest_events(text, jsonb)', 'execute'),
+          'service_role can execute ingest_events');
 
 -- The frontend's role reads and cannot write.
 set local role anon;

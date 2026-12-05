@@ -1,6 +1,6 @@
 # B3. Ingest
 
-**Item:** [roadmap.md#b3](../roadmap.md)  **Status:** draft
+**Item:** [roadmap.md#b3](../roadmap.md)  **Status:** built
 
 ## Goal
 `ingest(business, spans)` loads any source's spans into the event log, in time order, along with the business, agents and parties they name. Re-running it adds nothing, and the chain verifies afterwards. It is the only way into `events`: the simulator (B14), CoffeeBench (B2) and a real harness all use it.

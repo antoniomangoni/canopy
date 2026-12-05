@@ -34,6 +34,10 @@ def test_kinds_match_schema():
     assert set(spans.KINDS) == _check_values("events", "kind")
 
 
+def test_party_kinds_match_schema():
+    assert set(spans.PARTY_KINDS) == _check_values("parties", "kind")
+
+
 def _latest_actions() -> set[str]:
     """The action list from the latest migration that redefines it, else from the first."""
     for path in sorted(MIGRATION.parent.glob("*.sql"), reverse=True):

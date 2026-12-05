@@ -160,13 +160,16 @@ def check_heads(business_id: str, hashes: Iterable[str], pinned: Iterable[dict],
 
 # Reading from Supabase ------------------------------------------------------------
 
-def client_from_env():
-    """A Supabase client from SUPABASE_URL and SUPABASE_SERVICE_KEY (or SUPABASE_ANON_KEY;
-    reading is all verify does)."""
+def client_from_env(require_service_key: bool = False):
+    """A Supabase client from SUPABASE_URL and SUPABASE_SERVICE_KEY. For reading
+    (all verify does) SUPABASE_ANON_KEY will do; a writer passes
+    require_service_key=True so it never falls back to the anon key."""
     from supabase import create_client
 
     url = os.environ.get("SUPABASE_URL")
-    key = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
+    key = os.environ.get("SUPABASE_SERVICE_KEY")
+    if not key and not require_service_key:
+        key = os.environ.get("SUPABASE_ANON_KEY")
     if not url or not key:
         raise RuntimeError("set SUPABASE_URL and SUPABASE_SERVICE_KEY (see .env.example)")
     return create_client(url, key)

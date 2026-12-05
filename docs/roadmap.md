@@ -180,7 +180,7 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
   - the business id, agent ids and party ids for a run;
   - how trace and span ids are derived deterministically.
 
-#### B3. Ingest
+#### B3. Ingest (built 5 Dec)
 
 - **Spec:** [B3-ingest.md](specs/B3-ingest.md)
 - **Goal:** load spans into the event log, with the agents and parties they name.

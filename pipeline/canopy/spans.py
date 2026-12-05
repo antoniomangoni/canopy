@@ -8,15 +8,17 @@ supabase/migrations/20261205000001_event_log.sql.
 """
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 KINDS = ("tool_call", "message", "reasoning", "note", "instruction_change", "money", "input")
 ACTIONS = (
     "hire", "fire", "pay", "spend", "commit_to_policy", "commit_to_party",
     "disclose_information", "delegate", "change_instructions", "contact_human",
 )
+# Matches the CHECK on parties.kind.
+PARTY_KINDS = ("owner", "staff", "customer", "supplier", "service")
 
 # Standard OTel GenAI attributes the converters fill when the source has them.
 AGENT_ID = "gen_ai.agent.id"
@@ -56,3 +58,32 @@ class Span(BaseModel):
     @property
     def is_input(self) -> bool:
         return self.attributes.get(KIND) == "input"
+
+
+# The business the spans belong to, with its cast. A source passes it to ingest
+# beside its spans (docs/specs/B3-ingest.md); it lives here so a source imports
+# only canopy.spans.
+
+class Agent(BaseModel):
+    id: str
+    name: str
+    role: str | None = None
+    model: str | None = None
+
+
+class Party(BaseModel):
+    id: str
+    name: str
+    kind: Literal["owner", "staff", "customer", "supplier", "service"]
+
+
+class Business(BaseModel):
+    """A source may add fields (B14 adds channels and confidential files), by
+    subclassing or with extra keyword arguments. Ingest ignores them."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str
+    agents: list[Agent]
+    parties: list[Party]
