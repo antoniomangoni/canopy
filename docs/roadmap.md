@@ -170,7 +170,7 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
 - **Goal:** turn one CoffeeBench run into OTel GenAI spans.
 - **Depends on:** B1.
 - **Touches:** `pipeline/canopy/converters/coffeebench.py`, `pipeline/tests/` (golden fixtures).
-- **Interface:** `convert(run_dir: Path) -> Iterator[Span]`.
+- **Interface:** `convert(run_dir: Path) -> tuple[Business, Iterator[Span]]`.
 - **Done when:**
   - golden-fixture tests pass: a small committed input and its expected spans, compared exactly. The input is synthetic or reduced, so it holds no decoded source text;
   - every span has a kind from `canopy.spans.KINDS` and a summary;
@@ -199,12 +199,13 @@ B14, the simulator, is built first and is the demo's data. B1 and B2 (CoffeeBenc
 
 #### B4. CLI: convert and ingest
 
+- **Spec:** [B4-cli.md](specs/B4-cli.md)
 - **Goal:** run B2, if built, through B3 from the command line. The simulator loads itself with `harbour-sim` (B14), which calls B3 directly.
 - **Depends on:** B14, B3; B2 for `convert`.
-- **Touches:** `pipeline/canopy/cli.py`, `README.md`.
-- **Interface:** if CoffeeBench is built: `canopy convert coffeebench <run_dir> -o spans.jsonl` and `canopy ingest <business> spans.jsonl`.
+- **Touches:** `pipeline/canopy/cli.py`, `pipeline/canopy/spans.py` (`read_spans`, `write_spans`, `SpansFileError`), `pipeline/pyproject.toml` (`typer`), `pipeline/tests/`, `README.md`.
+- **Interface:** Typer CLI: `canopy convert <source> <run_dir> [-o spans.jsonl] [--ingest]`, `canopy ingest <spans.jsonl>` (the JSONL file carries the `Business` on line 1), plus the migrated `canopy verify`.
 - **Done when:** `harbour-sim` loads the week and the app shows it. This is the Phase 1 exit.
-- **Open:** whether `convert` and `ingest` also run as one command.
+- **Open:** settled in the spec: `--ingest` runs `convert` and `ingest` in one step.
 
 ### Checkpoint (settled 5 Dec)
 
@@ -317,7 +318,7 @@ Recorded in idea.md.
 ### Stretch
 
 - **B1, B2. CoffeeBench**, to show Canopy on real agent behaviour (see Phase 1).
-- **B13. Agent Town converter**, for the input-provenance case: `converters/agent_town.py`, `convert(run_dir) -> Iterator[Span]`, with golden fixtures like B2.
+- **B13. Agent Town converter**, for the input-provenance case: `converters/agent_town.py`, `convert(run_dir) -> tuple[Business, Iterator[Span]]`, with golden fixtures like B2.
 - A fourth simulator incident (Mona's invented delivery plan, the confidentiality breach, or messages on a day off), added to B14.
 
 ## Frontend track
