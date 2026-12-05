@@ -108,9 +108,15 @@ def test_reviews_survive_rebuilds_and_in_place_updates(client, cafe):
     derive_links(business.id, client=client)
     e = ids()
     (target,) = [r for r in links_of(client, business.id) if r["to_event"] == e["s01"]]
+    original_head = target["head_hash"]
     client.rpc("review", {"p_target_kind": "link", "p_target_id": target["id"],
                           "p_decision": "dismissed", "p_reason": "false match",
                           "p_reviewer": "dana"}).execute()
+
+    # Advance the chain head so we prove historical heads are preserved, not re-pinned.
+    ingest(business, [span(5, "note", 50)], client=client)
+    new_head = client.rpc("canopy_head", {"p_business_id": business.id}).execute().data
+    assert new_head != original_head
 
     assert derive_links(business.id, client=client).kept == 3
     client.table("links").update({"rationale": "edited"}).eq("id", target["id"]).execute()
@@ -118,7 +124,7 @@ def test_reviews_survive_rebuilds_and_in_place_updates(client, cafe):
     assert (r.updated, r.kept, r.inserted, r.removed) == (1, 2, 0, 0)
 
     (after,) = [x for x in links_of(client, business.id) if x["id"] == target["id"]]
-    assert after["head_hash"] == target["head_hash"]
+    assert after["head_hash"] == original_head
     assert after["rationale"] == target["rationale"]
     (view,) = client.table("v_links").select("status,last_review") \
         .eq("link_id", target["id"]).execute().data
@@ -131,6 +137,7 @@ def test_judged_links_are_untouched_and_a_late_input_rewires(client, cafe):
     business, ids = cafe
     derive_links(business.id, client=client)
     e = ids()
+    head_before = client.rpc("canopy_head", {"p_business_id": business.id}).execute().data
     client.table("links").insert({
         "business_id": business.id, "from_event": e["s03"], "to_event": e["s04"],
         "kind": "acts_on", "basis": "judged", "rationale": "the quote was accepted by phone",
@@ -139,13 +146,44 @@ def test_judged_links_are_untouched_and_a_late_input_rewires(client, cafe):
 
     late = ingest(business, [span(5, "input", 20, ref="Q-1")], client=client)
     assert late.late == 1
+    head_after = client.rpc("canopy_head", {"p_business_id": business.id}).execute().data
+    assert head_after != head_before
     e = ids()
     r = derive_links(business.id, client=client)
     assert (r.inserted, r.removed, r.kept) == (2, 1, 2)
-    derived = {(x["from_event"], x["to_event"]) for x in links_of(client, business.id, "derived")}
-    assert derived == {(e["s00"], e["s01"]), (e["s00"], e["s02"]),
-                       (e["s05"], e["s03"]), (e["s05"], e["s04"])}
+    derived_rows = links_of(client, business.id, "derived")
+    derived_heads = {(x["from_event"], x["to_event"]): x["head_hash"] for x in derived_rows}
+    assert derived_heads == {
+        (e["s00"], e["s01"]): head_before,
+        (e["s00"], e["s02"]): head_before,
+        (e["s05"], e["s03"]): head_after,
+        (e["s05"], e["s04"]): head_after,
+    }
     assert links_of(client, business.id, "judged") == judged
+    assert verify(business.id, client=client).ok
+
+
+def test_duplicate_derived_rows_keep_the_reviewed_copy(client, cafe):
+    business, ids = cafe
+    derive_links(business.id, client=client)
+    e = ids()
+    (orig,) = [r for r in links_of(client, business.id) if r["to_event"] == e["s01"]]
+    (dup,) = client.table("links").insert({
+        "business_id": business.id, "from_event": orig["from_event"],
+        "to_event": orig["to_event"], "kind": "acts_on", "basis": "derived",
+        "rationale": orig["rationale"], "evidence": []}).execute().data
+    client.rpc("review", {"p_target_kind": "link", "p_target_id": dup["id"],
+                          "p_decision": "dismissed", "p_reason": "keep this copy",
+                          "p_reviewer": "dana"}).execute()
+
+    r = derive_links(business.id, client=client)
+    assert (r.inserted, r.updated, r.kept, r.removed) == (0, 0, 3, 1)
+    remaining_ids = {x["id"] for x in links_of(client, business.id, "derived")}
+    assert dup["id"] in remaining_ids and orig["id"] not in remaining_ids
+    (view,) = client.table("v_links").select("status,last_review") \
+        .eq("link_id", dup["id"]).execute().data
+    assert view["status"] == "dismissed"
+    assert view["last_review"]["reason"] == "keep this copy"
     assert verify(business.id, client=client).ok
 
 

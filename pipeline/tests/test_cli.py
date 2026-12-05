@@ -418,6 +418,15 @@ def test_link_without_env_vars_fails_cleanly(no_env):
     assert "SUPABASE" in result.stderr
 
 
+def test_link_write_rejects_anon_key_without_service_key(no_env, monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "http://127.0.0.1:54321")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon-only")
+    result = runner.invoke(cli.app, ["link", "harbour"])
+    assert result.exit_code == 1
+    assert "SUPABASE_SERVICE_KEY" in result.stderr
+    assert "Traceback" not in result.output
+
+
 @pytest.mark.parametrize("args", [["link"], ["link", "harbour", "--nope"]])
 def test_link_usage_errors_exit_2(link_calls, args):
     assert runner.invoke(cli.app, args).exit_code == 2

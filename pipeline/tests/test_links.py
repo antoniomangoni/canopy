@@ -136,6 +136,18 @@ def test_direct_and_ref_match_of_one_value_give_one_direct_clause():
     assert by_pair(events) == {("a", "b"): "Both carry order_id 1042."}
 
 
+def test_ref_anchor_prefers_direct_ref_over_cross_typed_match():
+    events = [ev("a", "input", 0, ref="1042"),
+              ev("b", "money", 1, order_id="1042", ref="1042")]
+    assert by_pair(events) == {("a", "b"): "Both carry ref 1042."}
+
+
+def test_same_value_in_ref_and_tool_call_namespaces_keeps_both_clauses():
+    events = [ev("a", "input", 0, order_id="1", tool_call_id="1"),
+              ev("b", "tool_call", 1, order_id="1", tool_call_id="1")]
+    assert by_pair(events) == {("a", "b"): "Both carry order_id 1. Both carry tool_call_id 1."}
+
+
 def test_two_shared_ids_join_clauses_in_key_order():
     events = [ev("a", "input", 0, tool_call_id="tc", invoice_id="I", order_id="O"),
               ev("b", "money", 1, tool_call_id="tc", invoice_id="I", order_id="O")]
@@ -186,9 +198,11 @@ def test_payload_text_rows_are_parsed():
 def test_values_are_normalised():
     events = [ev("a", "input", 0, order_id=1042), ev("b", "money", 1, order_id=" 1042 ")]
     assert pairs(events) == [("a", "b")]
+    assert by_pair([ev("a", "input", 0, order_id=0),
+                    ev("b", "money", 1, order_id="0")]) == {("a", "b"): "Both carry order_id 0."}
 
 
-@pytest.mark.parametrize("value", [None, True, 1.0, "", "   ", ["1"], {"x": "1"}])
+@pytest.mark.parametrize("value", [None, True, False, 1.0, "", "   ", ["1"], {"x": "1"}])
 def test_other_values_are_ignored(value):
     assert pairs([ev("a", "input", 0, ref=value), ev("b", "money", 1, ref=value)]) == []
 
@@ -199,11 +213,19 @@ def test_matching_is_case_sensitive():
 
 @pytest.mark.parametrize("events, match", [
     ([{"id": "a", "kind": "input", "ts": "2026-11-02T09:00:00"}], "no time zone"),
+    ([{"id": "a", "kind": "input", "ts": "not-a-date"}], "not ISO-8601"),
+    ([{"id": "a", "kind": "input", "ts": None}], "datetime or ISO-8601"),
     ([ev("a", "input", 0), ev("a", "money", 1)], "duplicate id"),
     ([ev("a", "input", 0), dict(ev("b", "money", 1), business_id="other")], "one business"),
     ([dict(ev("a", "input", 0), payload=["x"])], "JSON object"),
     ([{"id": "a", "kind": "input", "ts": T0, "payload_text": "[1]"}], "JSON object"),
+    ([{"id": "a", "kind": "input", "ts": T0, "payload_text": None}], "JSON string"),
+    ([{"id": "a", "kind": "input", "ts": T0, "payload_text": "{bad"}], "not valid JSON"),
     ([dict(ev("a", "input", 0), id="")], "non-empty"),
+    ([dict(ev("a", "input", 0), id="   ")], "non-empty"),
+    ([{"id": "a", "ts": T0}], "kind must be a non-empty"),
+    ([dict(ev("a", "input", 0), kind=None)], "kind must be a non-empty"),
+    ([dict(ev("a", "input", 0), kind="   ")], "kind must be a non-empty"),
 ])
 def test_invalid_rows_raise_value_error(events, match):
     with pytest.raises(ValueError, match=match):
@@ -235,7 +257,8 @@ class Query:
                 data = self._page(self.client.links)
             elif self.table == "reviews":
                 (ids,) = [a[1] for n, a in self.ops if n == "in_"]
-                data = [{"target_id": i} for i in ids if i in self.client.reviewed]
+                matched = [{"target_id": i} for i in ids if i in self.client.reviewed]
+                data = self._page(matched)
         return type("R", (), {"data": data})()
 
     def _page(self, rows):
@@ -316,6 +339,10 @@ def test_duplicates_keep_the_reviewed_row():
                 row("3", "in", "b")]
     client = FakeClient(EVENTS, existing, reviewed={"2"})
     assert derive_links("cafe", client=client) == LinkResult(3, 2, 0, 0, 2, 1)
+    (rev_ops,) = [ops for t, ops in client.calls if t == "reviews"]
+    assert ("eq", ("business_id", "cafe")) in rev_ops
+    assert ("eq", ("target_kind", "link")) in rev_ops
+    assert ("order", ("id",)) in rev_ops
     ((_, ops),) = client.writes()
     assert ("in_", ("id", ["1"])) in ops
 
@@ -325,6 +352,78 @@ def test_duplicates_without_reviews_keep_the_oldest():
                 row("2", "in", "a", created="2026-11-03T00:00:00+00:00")]
     _, _, kept, to_delete = L.plan_reconcile(derive_links_for_events(EVENTS), existing)
     assert kept == ["9"] and to_delete == ["2"]
+
+
+def test_duplicates_sort_created_at_in_utc_not_lexicographically():
+    desired = derive_links_for_events(EVENTS)
+    # Z suffix with stripped fractional zeros: "10:00:00Z" is earlier than "10:00:00.1Z"
+    # even though ord('Z') > ord('.').
+    z_rows = [row("later", "in", "a", created="2026-11-02T10:00:00.1Z"),
+              row("earlier", "in", "a", created="2026-11-02T10:00:00Z")]
+    _, _, kept, to_delete = L.plan_reconcile(desired, z_rows)
+    assert kept == ["earlier"] and to_delete == ["later"]
+
+    # Mixed offsets: 10:30+02:00 (08:30 UTC) is earlier than 09:00+00:00 (09:00 UTC).
+    offset_rows = [row("later", "in", "a", created="2026-11-02T09:00:00+00:00"),
+                   row("earlier", "in", "a", created="2026-11-02T10:30:00+02:00")]
+    _, _, kept, to_delete = L.plan_reconcile(desired, offset_rows)
+    assert kept == ["earlier"] and to_delete == ["later"]
+
+
+def test_reviewed_duplicate_with_changed_rationale_updates_in_place():
+    existing = [row("1", "in", "a", created="2026-11-01T00:00:00+00:00"),
+                row("2", "in", "a", rationale="stale", created="2026-11-03T00:00:00+00:00"),
+                row("3", "in", "b")]
+    client = FakeClient(EVENTS, existing, reviewed={"2"})
+    assert derive_links("cafe", client=client) == LinkResult(3, 2, 0, 1, 1, 1)
+    (_, upd_ops), (_, del_ops) = client.writes()
+    assert ("update", ({"rationale": RATIONALE, "evidence": []},)) in upd_ops
+    assert ("eq", ("id", "2")) in upd_ops
+    assert ("in_", ("id", ["1"])) in del_ops
+
+
+def test_stale_duplicates_skip_reviews_query_and_delete_all_copies():
+    existing = [row("1", "a", "b", created="2026-11-01T00:00:00+00:00"),
+                row("2", "a", "b", created="2026-11-02T00:00:00+00:00")]
+    client = FakeClient([], existing, reviewed={"2"})
+    assert derive_links("cafe", client=client) == LinkResult(0, 0, 0, 0, 0, 2)
+    assert not any(t == "reviews" for t, _ in client.calls)
+    ((_, del_ops),) = client.writes()
+    assert ("in_", ("id", ["1", "2"])) in del_ops
+
+
+def test_reviewed_ids_chunks_at_50():
+    events = [ev("in", "input", 0, ref="R")] + [ev(f"a{i}", "money", i + 1, ref="R")
+                                                for i in range(30)]
+    existing = [row(f"r{i}-{copy}", "in", f"a{i}", created=f"2026-11-0{copy + 1}T00:00:00+00:00")
+                for i in range(30) for copy in (0, 1)]
+    client = FakeClient(events, existing)
+    assert derive_links("cafe", client=client) == LinkResult(31, 30, 0, 0, 30, 30)
+    sizes = [len(a[1]) for t, ops in client.calls if t == "reviews"
+             for n, a in ops if n == "in_"]
+    assert sizes == [50, 10]
+
+
+def test_inserts_go_in_batches_of_500():
+    events = [ev("in", "input", 0, ref="R")] + [ev(f"a{i}", "money", i + 1, ref="R")
+                                                for i in range(505)]
+    client = FakeClient(events)
+    assert derive_links("cafe", client=client) == LinkResult(506, 505, 505, 0, 0, 0)
+    sizes = [len(a[0]) for _, ops in client.writes() for n, a in ops if n == "insert"]
+    assert sizes == [500, 5]
+
+
+def test_client_from_env_uses_require_service_key_only_for_writes(monkeypatch):
+    flags: list[bool] = []
+
+    def fake_client_from_env(require_service_key=False):
+        flags.append(require_service_key)
+        return FakeClient()
+
+    monkeypatch.setattr("canopy.verify.client_from_env", fake_client_from_env)
+    derive_links("cafe", dry_run=False)
+    derive_links("cafe", dry_run=True)
+    assert flags == [True, False]
 
 
 def test_dry_run_writes_nothing():
@@ -343,6 +442,21 @@ def test_deletes_go_in_chunks_of_50():
 
 def test_zero_events_and_no_links():
     assert derive_links("cafe", client=FakeClient()) == LinkResult(0, 0, 0, 0, 0, 0)
+
+
+def test_zero_events_deletes_stray_derived_links():
+    client = FakeClient([], [row("1", "a", "b")])
+    assert derive_links("cafe", client=client) == LinkResult(0, 0, 0, 0, 0, 1)
+    ((_, ops),) = client.writes()
+    assert ("in_", ("id", ["1"])) in ops
+
+
+def test_whitespace_padded_business_id_is_not_silently_stripped():
+    client = FakeClient(business_exists=False)
+    with pytest.raises(LookupError, match="unknown business ' cafe '"):
+        derive_links(" cafe ", client=client)
+    (biz_ops,) = [ops for t, ops in client.calls if t == "businesses"]
+    assert ("eq", ("id", " cafe ")) in biz_ops
 
 
 @pytest.mark.parametrize("business_id", ["", "   ", None])

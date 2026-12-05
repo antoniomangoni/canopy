@@ -231,7 +231,7 @@ Recorded in idea.md.
   - running the command twice gives the same rows.
 - **Open:** the CoffeeBench rule set (B5b), once B2 produces real spans. See the spec.
 
-#### B6. Derived links
+#### B6. Derived links (built 5 Dec)
 
 - **Spec:** [B6-derived-links.md](specs/B6-derived-links.md)
 - **Goal:** link actions to the events they act on wherever a shared identifier shows it.

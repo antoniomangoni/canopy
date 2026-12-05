@@ -13,9 +13,10 @@ table with it, keeping unchanged rows (their ids, reviews and pinned heads).
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable, Set as AbstractSet
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Iterable
+from typing import Any
 
 TYPED_REF_KEYS = ("order_id", "invoice_id", "deal_id")
 GENERIC_REF_KEY = "ref"
@@ -78,16 +79,16 @@ def _extract_ids(payload: dict) -> dict[str, str]:
     return out
 
 
-def _ts(value: Any, event_id: str) -> datetime:
+def _ts(value: Any, label: str, field: str = "ts") -> datetime:
     if isinstance(value, str):
         try:
             value = datetime.fromisoformat(value)
         except ValueError as e:
-            raise ValueError(f"event {event_id!r}: ts {value!r} is not ISO-8601") from e
+            raise ValueError(f"{label}: {field} {value!r} is not ISO-8601") from e
     if not isinstance(value, datetime):
-        raise ValueError(f"event {event_id!r}: ts must be a datetime or ISO-8601 string")
+        raise ValueError(f"{label}: {field} must be a datetime or ISO-8601 string")
     if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError(f"event {event_id!r}: ts {value.isoformat()} has no time zone")
+        raise ValueError(f"{label}: {field} {value.isoformat()} has no time zone")
     return value.astimezone(timezone.utc)
 
 
@@ -95,7 +96,13 @@ def _payload(row: dict, event_id: str) -> dict:
     if "payload" in row:
         payload = row["payload"]
     elif "payload_text" in row:
-        payload = json.loads(row["payload_text"])
+        raw = row["payload_text"]
+        if not isinstance(raw, str):
+            raise ValueError(f"event {event_id!r}: payload_text must be a JSON string")
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"event {event_id!r}: payload_text is not valid JSON") from e
     else:
         return {}
     if not isinstance(payload, dict):
@@ -109,11 +116,14 @@ def _prepare(events: Iterable[dict]) -> list[_Ev]:
     business: str | None = None
     for pos, row in enumerate(events):
         event_id = row.get("id")
-        if not isinstance(event_id, str) or not event_id:
+        if not isinstance(event_id, str) or not event_id.strip():
             raise ValueError(f"event at position {pos}: id must be a non-empty string")
         if event_id in seen:
             raise ValueError(f"event {event_id!r}: duplicate id")
         seen.add(event_id)
+        kind = row.get("kind")
+        if not isinstance(kind, str) or not kind.strip():
+            raise ValueError(f"event {event_id!r}: kind must be a non-empty string")
         b = row.get("business_id")
         if b is not None:
             if business is None:
@@ -122,9 +132,9 @@ def _prepare(events: Iterable[dict]) -> list[_Ev]:
                 raise ValueError(f"event {event_id!r}: business {b!r}, expected {business!r} "
                                  "(events of one business only)")
         seq = row.get("seq")
-        out.append(_Ev(id=event_id, kind=row.get("kind"),
+        out.append(_Ev(id=event_id, kind=kind,
                        seq=pos if seq is None else seq,
-                       ts=_ts(row.get("ts"), event_id),
+                       ts=_ts(row.get("ts"), f"event {event_id!r}"),
                        ids=_extract_ids(_payload(row, event_id))))
     return out
 
@@ -217,15 +227,18 @@ def _natural_key(row: dict) -> tuple[str, str, str]:
     return (str(row["from_event"]), str(row["to_event"]), row["kind"])
 
 
-def _duplicate_ids(existing: Iterable[dict]) -> list[str]:
-    groups: dict[tuple, list[dict]] = {}
+def _duplicate_ids(existing: Iterable[dict],
+                   wanted: AbstractSet[tuple[str, str, str]]) -> list[str]:
+    groups: dict[tuple[str, str, str], list[dict]] = {}
     for row in existing:
-        groups.setdefault(_natural_key(row), []).append(row)
+        key = _natural_key(row)
+        if key in wanted:
+            groups.setdefault(key, []).append(row)
     return [str(r["id"]) for rows in groups.values() if len(rows) > 1 for r in rows]
 
 
 def plan_reconcile(desired: Iterable[DerivedLink], existing: Iterable[dict],
-                   reviewed: set[str] = frozenset()):
+                   reviewed: AbstractSet[str] = frozenset()):
     """Partition desired links against existing derived rows.
 
     Returns (to_insert: [DerivedLink], to_update: [(row_id, DerivedLink)],
@@ -239,14 +252,19 @@ def plan_reconcile(desired: Iterable[DerivedLink], existing: Iterable[dict],
 
     to_insert, to_update, kept, to_delete = [], [], [], []
     for key, rows in groups.items():
-        rows = sorted(rows, key=lambda r: (str(r["id"]) not in reviewed,
-                                           str(r["created_at"]), str(r["id"])))
-        best, extras = rows[0], rows[1:]
-        to_delete += [str(r["id"]) for r in extras]
         d = want.get(key)
         if d is None:
-            to_delete.append(str(best["id"]))
-        elif best["rationale"] != d.rationale or (best.get("evidence") or []) != []:
+            to_delete += [str(r["id"]) for r in rows]
+            continue
+        if len(rows) > 1:
+            rows = sorted(rows, key=lambda r: (
+                str(r["id"]) not in reviewed,
+                _ts(r["created_at"], f"link {r['id']!r}", "created_at"),
+                str(r["id"]),
+            ))
+        best, extras = rows[0], rows[1:]
+        to_delete += [str(r["id"]) for r in extras]
+        if best["rationale"] != d.rationale or (best.get("evidence") or []) != []:
             to_update.append((str(best["id"]), d))
         else:
             kept.append(str(best["id"]))
@@ -269,11 +287,14 @@ def _fetch_existing(client, business_id: str) -> list[dict]:
                 .order("id").range(a, b))
 
 
-def _reviewed_ids(client, ids: list[str]) -> set[str]:
+def _reviewed_ids(client, business_id: str, ids: list[str]) -> set[str]:
+    from canopy.verify import _all
+
     out: set[str] = set()
     for chunk in _chunks(ids, DEFAULT_DELETE_CHUNK_SIZE):
-        rows = (client.table("reviews").select("target_id")
-                .eq("target_kind", "link").in_("target_id", chunk).execute().data)
+        rows = _all(lambda a, b, c=chunk: client.table("reviews").select("target_id")
+                    .eq("business_id", business_id).eq("target_kind", "link")
+                    .in_("target_id", c).order("id").range(a, b))
         out |= {str(r["target_id"]) for r in rows}
     return out
 
@@ -298,8 +319,9 @@ def derive_links(business_id: str, *, client=None,
     events = fetch_events(client, business_id)
     desired = derive_links_for_events(events)
     existing = _fetch_existing(client, business_id)
-    dups = _duplicate_ids(existing)
-    reviewed = _reviewed_ids(client, dups) if dups else set()
+    wanted = {(d.from_event, d.to_event, d.kind) for d in desired}
+    dups = _duplicate_ids(existing, wanted)
+    reviewed = _reviewed_ids(client, business_id, dups) if dups else set()
     to_insert, to_update, kept, to_delete = plan_reconcile(desired, existing, reviewed)
 
     if not dry_run:

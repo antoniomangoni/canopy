@@ -1,8 +1,9 @@
 """Command line: canopy convert | ingest | classify | link | flag | verify.
 
-The spec is docs/specs/B4-cli.md. Commands import what they need when they run,
-so `canopy --help` is quick and `ingest` and `verify` work before any converter
-is built. Every write goes through canopy.ingest.ingest().
+The specs are docs/specs/B4-cli.md and the Phase 2 command specs (e.g.
+docs/specs/B6-derived-links.md). Commands import what they need when they run,
+so `canopy --help` is quick and each command delegates its reads and writes to
+its own module.
 """
 
 import importlib

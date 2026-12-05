@@ -100,10 +100,11 @@ Option details:
 
 1. Materialise `events` once (supporting one-shot generators) without mutating any caller dict.
 2. Validate each event row before linking:
-   - `id`: required non-empty string; duplicate `id`s raise `ValueError`.
+   - `id`: required non-blank string (`strip()` non-empty); duplicate `id`s raise `ValueError`.
+   - `kind`: required non-blank string (`strip()` non-empty); missing or blank `kind` raises `ValueError`.
    - `business_id`: if present and non-null on rows, all rows must belong to the same business; mixed `business_id`s raise `ValueError` (matching `links_refs`).
    - `ts`: `datetime` or ISO-8601 `str` parsed with `datetime.fromisoformat()`. Must carry a time zone (`tzinfo` and `utcoffset()` not `None`); naive timestamps raise `ValueError` (matching B3).
-   - `payload`: if `"payload"` is present, it must be a `dict` (else `ValueError`); else if `"payload_text"` is present, parse with `json.loads()` and require a `dict`; if neither is present, treat as `{}`.
+   - `payload`: if `"payload"` is present, it must be a `dict` (else `ValueError`); else if `"payload_text"` is present, it must be a valid JSON `str` parsing via `json.loads()` to a `dict` (else `ValueError`); if neither is present, treat as `{}`.
 3. Sort events chronologically by:
    ```python
    (ts_utc, 0 if kind == "input" else 1, seq, event_id)
@@ -172,7 +173,7 @@ Verified fixture expectations:
 3. Check `businesses` for `id = business_id`; if absent, raise `LookupError(f"unknown business {business_id!r}")`.
 4. Fetch the business's events via `canopy.verify.fetch_events(client, business_id)` and compute `desired = derive_links_for_events(events)`, keyed by `(from_event, to_event, kind)`.
 5. Fetch all existing derived links for the business (`select("id,from_event,to_event,kind,rationale,evidence,created_at").eq("business_id", business_id).eq("basis", "derived").order("id")`), paged in chunks of `verify.PAGE` (1000). Ordering by the unique primary key `id` guarantees stable pagination across page boundaries.
-6. Group existing rows by natural key `(from_event, to_event, kind)`. If any key has duplicate rows (for example from a manual insert or concurrent run), query `reviews` for `target_kind = 'link'` and `target_id in dup_ids` (in chunks of `DEFAULT_DELETE_CHUNK_SIZE = 50`), keep the single best row sorted by `(id not in reviewed_ids, created_at, id)`, and add the extra duplicates to `to_delete`.
+6. Group existing rows by natural key `(from_event, to_event, kind)`. If any key present in `desired` has duplicate rows (for example from a manual insert or concurrent run), query `reviews` filtered by `business_id`, `target_kind = 'link'`, and `target_id in dup_ids` (in chunks of `DEFAULT_DELETE_CHUNK_SIZE = 50`, paged by `id`), keep the single best row sorted by `(id not in reviewed_ids, created_at_utc, id)`, and add the extra duplicates to `to_delete`.
 7. Partition against `desired`:
    - `to_insert`: keys in `desired` not in `existing`.
    - `to_update`: keys in both where `existing["rationale"] != desired.rationale` or `(existing["evidence"] or []) != []`.
