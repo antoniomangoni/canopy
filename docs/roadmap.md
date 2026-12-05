@@ -74,7 +74,7 @@ canopy/
 
 | Phase | Backend items | Frontend items | Done when |
 |---|---|---|---|
-| 0. Structure and contract | B0 (done 5 Dec) | F1 | Lovable shows the seed flags |
+| 0. Structure and contract | B0 (done 5 Dec) | F1 | App shows the seed flags |
 | 1. First data | B14, B3, B4 (B1, B2 if time allows) | F2 | Simulator events visible in the app |
 | **Checkpoint** | Settled 5 Dec: three Andon incidents and three flag rules ([B14](specs/B14-simulator.md)) | — | — |
 | 2. Classify and flag | B5–B9 | F3 | The three flags fire on the simulator's week, matching its answer key, with tests |
@@ -334,16 +334,14 @@ Recorded in idea.md.
 
 ## Frontend track
 
-Built in `app/` with Claude Code, against the seed first and real data later, not from these specs. Screens follow `design-system/DESIGN_SYSTEM.md` section 12. The views each screen reads are in [data-contract.md](data-contract.md).
+Built in `app/` against the seed first and live Supabase views when configured, styled with `design-system/DESIGN_SYSTEM.md`. The views each screen reads are in [data-contract.md](data-contract.md) (see also [app/README.md](../app/README.md)).
 
-- **F1.** App skeleton, mock data from the seed, owner home (12.1) with the café map and flag cards. Done 5 Dec on `zayan/frontend`. Connecting to Supabase waits on the hosted project.
-- **F2b.** Week view on `v_trace`, `v_flags` and `v_links`: events by day and agent, and each flag drawn across the days it built up over. First version done 5 Dec.
-- **F2.** Trace view on `v_trace`, one agent at a time. Waits on: B0; real data from B14 and B3 (`harbour-sim`).
-- **F3.** Flag detail on `v_flags`, `v_links` and `v_trace`, with derived and judged links clearly marked, and review through `review()`. First version done 5 Dec against the seed; the `disclosure` pattern waits on real flags from B8.
-- **F4.** Graph view on `v_graph_nodes` and `v_graph_edges`. Waits on: B0.
-- **F5.** Auditor view on `v_chain_status` and `v_trace`: chain status, heads, read-only record. First version (the Log screen) done 5 Dec; the tamper story waits on B11.
+Merged on `main` as four minimal screens backed by a shared loader (`app/src/record.ts`) and data adapter (`app/src/data/index.ts`, with mock fallback from `supabase/seed.sql`):
 
-UX sketches four screens in Phase 0: owner's first screen, flag detail, trace and graph.
+- **Day:** one day's events as left-to-right causal chains, highlighting flagged events.
+- **Connections:** interaction graph over `v_graph_nodes` and `v_graph_edges`, with flagged edges linking to their flags.
+- **Flags:** each broken rule (`unsourced_action`, `unfollowed_commitment`, `disclosure`) with its event chain and owner review via `review()`.
+- **Log:** read-only event log and hash chain status (`v_chain_status`, `v_trace`).
 
 ## Working rules
 
@@ -360,9 +358,8 @@ UX sketches four screens in Phase 0: owner's first screen, flag detail, trace an
 ## Open questions
 
 - ~~The second flag rule. The target incidents.~~ Settled 5 Dec: three flags and three Andon incidents, in [B14](specs/B14-simulator.md).
-- The owner's first screen.
+- ~~The owner's first screen.~~ Implemented in `app/` as four minimal screens (`Day`, `Connections`, `Flags`, `Log`).
 - ~~Who builds in Lovable.~~ Settled 5 Dec: no Lovable; the frontend is `app/` in this repo.
-- Hosted Supabase project: who creates it, and in which account.
 - ~~Flag triage.~~ Settled 5 Dec: `review()` adds an append-only review; `v_flags.status` shows the latest. `flags.status` is no longer written. Reviewers are self-declared until there is sign-in. Reviews name flags and links by id; if those are deleted and rebuilt, their reviews are orphaned. [B6](specs/B6-derived-links.md) settles this for derived links by diffing in place by `(from_event, to_event, kind)`; [B8](specs/B8-flags.md) settles it for flags the same way: a flag is matched by `(business, rule, event_ids)`; an unchanged one keeps its id, reviews and pinned head, and a changed summary is updated in place. B7 uses the same store.
 - `agents` and `parties` can still be edited and are outside the chain. Changing a party's kind changes what counts as an outside origin.
 - Anchoring. A database superuser could rewrite the whole chain consistently. Partly addressed 5 Dec: flags, links and reviews pin the head they saw (`v_chain_status.heads_ok`), and `canopy verify --head HASH` checks a head noted outside the database. A superuser can still rewrite the pinned heads too, so only a head kept outside the database is a real anchor. Publishing one per day is the vision.

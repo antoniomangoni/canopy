@@ -4,28 +4,28 @@
 **Companion to:** [roadmap.md](roadmap.md)
 **Terms:** as defined in [GLOSSARY.md](../GLOSSARY.md)
 
-The frontend (`canopy-app`, built in Lovable) reads the Supabase views below. It reads with the anon key, which can select but never write to a table. Its one write is the `review()` function (below), which adds an owner's decision on a flag or link beside the record. The Python pipeline in this repo writes everything else.
+The frontend (`app/`, Vite + React + TypeScript) reads the Supabase views below. It reads with the anon key, which can select but never write to a table. Its one write is the `review()` function (below), which adds an owner's decision on a flag or link beside the record. The Python pipeline in this repo writes everything else.
 
-The views are defined in [`supabase/migrations/20261205000002_read_views.sql`](../supabase/migrations/20261205000002_read_views.sql); `v_flags`, `v_links` and `v_chain_status` gained columns, and `review()` was added, in [`20261205000003_canonical_hash_reviews_heads.sql`](../supabase/migrations/20261205000003_canonical_hash_reviews_heads.sql); the action `commit_to_party` was added in [`20261205000004_commit_to_party.sql`](../supabase/migrations/20261205000004_commit_to_party.sql). Any change to a column here needs a new migration and an update to this page in the same commit.
+The views are defined in [`supabase/migrations/20261205000002_read_views.sql`](../supabase/migrations/20261205000002_read_views.sql); `v_flags`, `v_links` and `v_chain_status` gained columns, and `review()` was added, in [`20261205000003_canonical_hash_reviews_heads.sql`](../supabase/migrations/20261205000003_canonical_hash_reviews_heads.sql); the action `commit_to_party` was added in [`20261205000004_commit_to_party.sql`](../supabase/migrations/20261205000004_commit_to_party.sql). Any change to a column here needs a new migration and an update to this page (and `app/src/data/types.ts`) in the same commit.
 
 Until real data is loaded, the seed ([`supabase/seed.sql`](../supabase/seed.sql)) fills every view with data. It describes one fictional café, Harbour Café, which has three agents, five outside parties, 20 events, two open flags, and one judged link the owner has confirmed.
 
-## Connecting from Lovable
+## Connecting from `app/`
 
-- In Lovable, connect the project to Supabase and use the project URL and the anon (publishable) key. Never put the service key in the frontend.
-- Lovable generates TypeScript types from the schema. Query the views with supabase-js, for example `supabase.from('v_flags').select('*').eq('business_id', 'harbour')`.
+- Copy [`app/.env.example`](../app/.env.example) to `app/.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (optional: `VITE_BUSINESS_ID`, default `harbour`; `VITE_REVIEWER`, default `dana`). Never put the service key in the frontend.
+- All data access goes through [`app/src/data/index.ts`](../app/src/data/index.ts) (typed in [`app/src/data/types.ts`](../app/src/data/types.ts)), which queries the views with `supabase-js`, for example `supabase.from('v_flags').select('*').eq('business_id', 'harbour')`. Without Supabase env vars set, it serves mock rows built from `supabase/seed.sql`.
 - Every view has a `business_id` column. Filter on it.
 
 ## Screens and the views behind them
 
-| Screen | Reads | Notes |
+[`app/src/record.ts`](../app/src/record.ts) loads all five views (`v_trace`, `v_flags`, `v_links`, `v_chain_status`, and `v_graph_nodes` / `v_graph_edges`) together so every screen agrees on counts and state:
+
+| Screen | Primary views | Notes |
 |---|---|---|
-| Owner's first screen | `v_flags`, `v_chain_status`, `v_graph_nodes` | Open flags first. The final design is decided late (see idea.md, Parked) |
-| Flag and link review | `review()` | Mark a flag reviewed or dismissed; confirm or dismiss a link |
-| Flag detail | `v_flags` (one row), `v_links`, `v_trace` | The events a flag rests on, the links around them, and each link's basis |
-| Trace | `v_trace` filtered by `agent_id` | One agent's events in `seq` order |
-| Graph view | `v_graph_nodes`, `v_graph_edges` | Who interacted with whom |
-| Auditor view | `v_chain_status`, `v_trace` | Is the record intact, plus the read-only record |
+| Day | `v_trace`, `v_links`, `v_flags`, `v_graph_nodes` | One day's events as left-to-right chains; flagged boxes jump to their flag |
+| Connections | `v_graph_nodes`, `v_graph_edges`, `v_flags` | Who interacted with whom over the record; flagged edges open their flag |
+| Flags | `v_flags`, `v_links`, `v_trace`, plus `review()` | Each broken rule with its event chain and the owner's review action |
+| Log | `v_chain_status`, `v_trace` | Read-only event log with hash chain status and pinned heads |
 
 ## Views
 

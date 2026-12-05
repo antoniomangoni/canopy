@@ -1,1 +1,0 @@
-For question number one, we should have a section where each agent can write things down for itself, and we track that separately. We probably shouldn't track the context of the agent. That's a bit too much, but we can give an indication on the system that this can be done if needed. For the MVP, we don't, but for the vision we're trying to sell, we do, yes.

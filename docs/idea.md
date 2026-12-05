@@ -60,7 +60,7 @@ Outside activity that never reaches an agent (a human withdrawing money on their
 
 Not recorded in the MVP: an agent's full context (everything it has in view at each step). The vision says it could be.
 
-- **The system as a node.** The graph show agents acting on the system or environment itself (files, terminal, browser), and not only on other parties.
+- **The system as a node.** The graph shows agents acting on the system or environment itself (files, terminal, browser), and not only on other parties.
 
 
 ### Inputs and origin
@@ -107,7 +107,7 @@ Settled 5 Dec. Details are in [B14-simulator.md](specs/B14-simulator.md).
 ## Parked
 
 - **Real-agent data.** The demo runs on the simulator (see above). Whether public traces such as CoffeeBench are still loaded, to show Canopy on real agent behaviour, is open. Candidates are in [track-2-demo-data.md](track-2-demo-data.md); earlier ones in [track-2-prior-art.md](track-2-prior-art.md).
-- **The owner's first screen.** Decide towards the end, once the system is in place.
+- **The owner's first screen.** Implemented in `app/` as four minimal screens (`Day`, `Connections`, `Flags`, `Log`); further polish and role-based views remain future work.
 - **Live spot checks.** Flagging while the system runs is different from blocking actions (guardrails), and from flagging after the fact. This is out of scope for now.
 - **Relation to Andon's existing guardrail.** Not considered for now. (Andonos: see "Demo business and target incidents".)
 
